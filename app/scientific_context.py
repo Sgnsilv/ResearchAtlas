@@ -7,7 +7,6 @@ from research_atlas.dashboard.loaders import (
     BRIDGE_SUMMARY,
     EVALUATION_METRICS,
     REFERENCE_PARTITION,
-    VALIDATION_SUMMARY,
 )
 
 
@@ -54,32 +53,6 @@ def _render_bridges() -> None:
     )
 
 
-def _render_validation() -> None:
-    st.subheader("Validação humano–IA", anchor=False)
-    validation, error = load_published_aggregate(VALIDATION_SUMMARY)
-    if validation is None:
-        st.warning(f"Resumo público da validação indisponível. {error}")
-        return
-
-    reviewers = " e ".join(validation["reviewers"])
-    st.markdown(f"Concordância entre {reviewers}.")
-    blocks = validation["blocks"]
-    labels = {"A": "A · Coerência temática", "B": "B · Possíveis pontes"}
-    for key, label in labels.items():
-        block = blocks[key]
-        percentage = f"{block['agreement_percent']:.2f}".replace(".", ",")
-        st.markdown(
-            f"**Bloco {label}**: {block['exact_matches']}/{block['items']} ({percentage}% de concordância exata)"
-        )
-
-    resolved = blocks["A"]["resolved"] + blocks["B"]["resolved"]
-    pending = blocks["A"]["pending"] + blocks["B"]["pending"]
-    st.caption(
-        f"{resolved} consensos registrados · {pending} divergências pendentes. "
-        "A concordância refere-se às avaliações originais da amostra."
-    )
-
-
 def render_scientific_context() -> None:
     """Mostra agregados publicados sem depender de filtros ou dados por artigo."""
     st.divider()
@@ -93,5 +66,3 @@ def render_scientific_context() -> None:
             _render_reference_partition()
         with st.container(border=True, gap="small"):
             _render_bridges()
-        with st.container(border=True, gap="small"):
-            _render_validation()

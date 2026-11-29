@@ -18,7 +18,6 @@ from research_atlas.dashboard.loaders import (
     EVALUATION_METRICS,
     INTERPRETATION_MANIFEST,
     PROJECT_ROOT,
-    VALIDATION_SUMMARY,
     DashboardLoader,
 )
 
@@ -26,7 +25,7 @@ HOME = PROJECT_ROOT / "app" / "Home.py"
 PUBLIC_ARTIFACTS = (
     DATASET, DATASET_MANIFEST, ASSIGNMENTS, CLUSTER_MANIFEST,
     EVALUATION_METRICS, EVALUATION_MANIFEST, BRIDGE_SUMMARY,
-    VALIDATION_SUMMARY, INTERPRETATION_MANIFEST,
+    INTERPRETATION_MANIFEST,
 )
 
 
@@ -186,6 +185,14 @@ def _published_text(app):
 def test_published_results_are_scoped_and_independent_of_filters(isolated_artifacts):
     app = AppTest.from_file(HOME).run()
     assert not app.exception
+    assert [subheader.value for subheader in app.subheader] == [
+        "Artigos por ano",
+        "Artigos por área de amostragem",
+        "Artigos por cluster",
+        "Composição dos clusters por área",
+        "Partição de referência",
+        "Possíveis pontes interdisciplinares",
+    ]
     original = _published_text(app)
     for text in (
         "`kmeans_k8` · **8 clusters temáticos**",
@@ -194,12 +201,17 @@ def test_published_results_are_scoped_and_independent_of_filters(isolated_artifa
         "amostra de 2.000 artigos",
         "**536 candidatos identificados** · 116 fortes · 420 fracos",
         "hipótese exploratória de triagem",
-        "uma avaliadora humana e uma avaliação por IA",
-        "31/32 (96,88% de concordância exata)",
-        "13/24 (54,17% de concordância exata)",
-        "3 consensos registrados · 9 divergências pendentes",
     ):
         assert text in original
+    for removed in (
+        "Validação humano–IA",
+        "uma avaliadora humana e uma avaliação por IA",
+        "31/32",
+        "13/24",
+        "consensos registrados",
+        "divergências pendentes",
+    ):
+        assert removed not in original
     assert app.expander[0].label == "Temas provisórios publicados"
     themes = app.table[0].value
     assert themes["Cluster"].tolist() == list(range(8))
@@ -220,7 +232,6 @@ def test_published_results_are_scoped_and_independent_of_filters(isolated_artifa
 @pytest.mark.parametrize("artifact, warning, unavailable_text", [
     (EVALUATION_METRICS, "Avaliação publicada da partição indisponível", "Silhouette cosseno"),
     (BRIDGE_SUMMARY, "Resumo público de pontes indisponível", "536 candidatos identificados"),
-    (VALIDATION_SUMMARY, "Resumo público da validação indisponível", "31/32"),
 ])
 def test_missing_published_artifact_degrades_only_its_section(
     isolated_artifacts, artifact, warning, unavailable_text
@@ -237,7 +248,7 @@ def test_missing_published_artifact_degrades_only_its_section(
     assert artifact in app.warning[0].value
     published = _published_text(app)
     assert unavailable_text not in published
-    for result in ("Silhouette cosseno", "536 candidatos identificados", "31/32"):
+    for result in ("Silhouette cosseno", "536 candidatos identificados"):
         if result != unavailable_text:
             assert result in published
 
@@ -261,4 +272,4 @@ def test_home_reads_only_explicit_public_artifacts(isolated_artifacts, monkeypat
 
     assert not app.exception
     assert paths_read == set(PUBLIC_ARTIFACTS)
-    assert "uma avaliadora humana e uma avaliação por IA" in _published_text(app)
+    assert "536 candidatos identificados" in _published_text(app)
