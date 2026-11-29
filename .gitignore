@@ -39,3 +39,16 @@ models/*
 
 # Relatórios exploratórios gerados automaticamente
 reports/eda/
+# Issue #09: lista explícita de derivados para revisão e versionamento
+!data/processed/interpretation/
+data/processed/interpretation/*
+!data/processed/interpretation/v1/
+data/processed/interpretation/v1/*
+!data/processed/interpretation/v1/manifest.json
+!data/processed/interpretation/v1/cluster_composition.csv
+!data/processed/interpretation/v1/characteristic_terms.csv
+!data/processed/interpretation/v1/representative_articles.csv
+!data/processed/interpretation/v1/openalex_topics.csv
+!data/processed/interpretation/v1/thematic_contrasts.csv
+!data/processed/interpretation/v1/bridge_summary.json
+!data/processed/interpretation/v1/validation_summary.json

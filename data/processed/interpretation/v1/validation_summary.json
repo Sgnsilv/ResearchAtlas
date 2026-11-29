@@ -1,0 +1,98 @@
+{
+  "reviewers": [
+    "uma avaliadora humana",
+    "uma avaliação por IA"
+  ],
+  "method": [
+    "A concordância exata e o κ nominal incluem indeterminado como categoria observada.",
+    "O κ ponderado usa pesos lineares. Pares com indeterminado de qualquer lado ficam fora do cálculo ordinal.",
+    "As métricas usam as respostas originais da avaliadora humana e da IA.",
+    "A concordância descreve esta amostra. A classe forte é uma hipótese de triagem."
+  ],
+  "blocks": {
+    "A": {
+      "items": 32,
+      "exact_matches": 31,
+      "agreement_percent": 96.875,
+      "cohen_kappa": 0.9085714285714286,
+      "ordinal_items": 32,
+      "linear_weighted_kappa": 0.9292035398230089,
+      "counts_human_by_ai": {
+        "não": {
+          "não": 2,
+          "parcial": 0,
+          "sim": 0,
+          "indeterminado": 0
+        },
+        "parcial": {
+          "não": 0,
+          "parcial": 4,
+          "sim": 0,
+          "indeterminado": 0
+        },
+        "sim": {
+          "não": 0,
+          "parcial": 1,
+          "sim": 25,
+          "indeterminado": 0
+        },
+        "indeterminado": {
+          "não": 0,
+          "parcial": 0,
+          "sim": 0,
+          "indeterminado": 0
+        }
+      },
+      "ordinal_exclusions": 0,
+      "divergences": 1,
+      "resolved": 1,
+      "pending": 0,
+      "sample_groups": {
+        "central": 16,
+        "random": 16
+      }
+    },
+    "B": {
+      "items": 24,
+      "exact_matches": 13,
+      "agreement_percent": 54.166666666666664,
+      "cohen_kappa": 0.15112540192926038,
+      "ordinal_items": 23,
+      "linear_weighted_kappa": 0.06642066420664205,
+      "counts_human_by_ai": {
+        "0": {
+          "0": 0,
+          "1": 0,
+          "2": 0,
+          "indeterminado": 0
+        },
+        "1": {
+          "0": 1,
+          "1": 9,
+          "2": 7,
+          "indeterminado": 0
+        },
+        "2": {
+          "0": 0,
+          "1": 3,
+          "2": 3,
+          "indeterminado": 0
+        },
+        "indeterminado": {
+          "0": 0,
+          "1": 0,
+          "2": 0,
+          "indeterminado": 1
+        }
+      },
+      "ordinal_exclusions": 1,
+      "divergences": 11,
+      "resolved": 2,
+      "pending": 9,
+      "sample_groups": {
+        "candidate": 12,
+        "control": 12
+      }
+    }
+  }
+}

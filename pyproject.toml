@@ -3,11 +3,13 @@ name = "research-atlas"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
+    "hdbscan>=0.8.44",
     "httpx>=0.28.1",
     "numpy>=2.5.5",
     "pandas>=3.1.1",
     "plotly>=7.1.0",
     "pyarrow>=26.0.1",
+    "scikit-learn>=1.6,<2",
     "streamlit>=1.67.0",
 ]
 
