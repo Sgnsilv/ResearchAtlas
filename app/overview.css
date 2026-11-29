@@ -1,0 +1,113 @@
+[data-testid="stMainBlockContainer"]:has(:is(.st-key-overview_intro, .st-key-explorer_intro, .st-key-experiments_intro)) {
+    max-width: 92rem;
+    padding-top: clamp(4.5rem, 5vw, 4.75rem);
+    padding-bottom: 3rem;
+}
+
+:is(.st-key-overview_intro, .st-key-explorer_intro, .st-key-experiments_intro) {
+    padding: 0.35rem 0 0.35rem 1.15rem;
+    border-inline-start: 3px solid #81DDCF;
+}
+
+:is(.st-key-overview_intro, .st-key-explorer_intro, .st-key-experiments_intro) h1 {
+    padding: 0;
+    font-size: clamp(2.15rem, 5vw, 3.45rem);
+    letter-spacing: -0.035em;
+}
+
+:is(.st-key-overview_intro, .st-key-explorer_intro, .st-key-experiments_intro) [data-testid="stCaptionContainer"] {
+    font-weight: 600;
+}
+
+:is(.st-key-overview_areas, .st-key-overview_clusters, .st-key-explorer_areas, [class*="st-key-explorer_labels_"]) [data-tag] {
+    background-color: #BEA4F7;
+    color: #21182F;
+}
+
+:is(.st-key-overview_areas, .st-key-overview_clusters, .st-key-explorer_areas, [class*="st-key-explorer_labels_"]) [data-tag] button {
+    color: inherit;
+}
+
+.st-key-overview_metrics,
+.st-key-experiments_metrics,
+.st-key-overview_sampling,
+.st-key-overview_clusters_charts,
+.st-key-explorer_article_controls {
+    container-type: inline-size;
+}
+
+@container (max-width: 32rem) {
+    .st-key-explorer_article_controls [data-testid="stHorizontalBlock"] {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.45rem;
+    }
+
+    .st-key-explorer_article_controls [data-testid="stColumn"] {
+        width: 100%;
+        min-width: 0;
+    }
+}
+
+:is(.st-key-overview_metrics, .st-key-experiments_metrics) [data-testid="stMetric"] {
+    background: var(--st-secondary-background-color, #13262F);
+}
+
+:is(.st-key-overview_metrics, .st-key-experiments_metrics) [data-testid="stMetricValue"] {
+    font-variant-numeric: tabular-nums;
+}
+
+/* A largura disponível também depende da posição da barra lateral. */
+@container (max-width: 43rem) {
+    .st-key-overview_sampling [data-testid="stHorizontalBlock"],
+    .st-key-overview_clusters_charts [data-testid="stHorizontalBlock"] {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .st-key-overview_sampling [data-testid="stColumn"],
+    .st-key-overview_clusters_charts [data-testid="stColumn"] {
+        width: 100%;
+        min-width: 0;
+    }
+
+    :is(.st-key-overview_metrics, .st-key-experiments_metrics) [data-testid="stHorizontalBlock"] {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    :is(.st-key-overview_metrics, .st-key-experiments_metrics) [data-testid="stColumn"] {
+        width: 100%;
+        min-width: 0;
+    }
+
+    :is(.st-key-overview_metrics, .st-key-experiments_metrics) [data-testid="stMetricValue"] {
+        font-size: 1.55rem;
+    }
+}
+
+@media (max-width: 48rem) {
+    :is(
+        .st-key-experiments_bge_full_metrics,
+        .st-key-experiments_bge_hdbscan_metrics,
+        .st-key-experiments_tfidf_metrics,
+        .st-key-experiments_full_ari_heatmap,
+        [class*="st-key-experiments_kmeans_sweep_"]
+    ) {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    :is(
+        .st-key-experiments_bge_full_metrics,
+        .st-key-experiments_bge_hdbscan_metrics,
+        .st-key-experiments_tfidf_metrics,
+        [class*="st-key-experiments_kmeans_sweep_"]
+    ) > div {
+        min-width: 40rem;
+    }
+
+    .st-key-experiments_full_ari_heatmap > div {
+        min-width: 46rem;
+    }
+}

@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "article_count": 5000,
+  "input_sha256": {
+    "dataset_selected.parquet": "533fe010fee10dcc87e4ec196886e8a8d9ec6e17f0f4f3d507dc0cf278c79389",
+    "embeddings/bge-small-en-v1.5-v1/manifest.json": "df19a1b193bd99e47fa3acce527a5bbfed5f3af4427aa5366b2b377f62485680",
+    "embeddings/bge-small-en-v1.5-v1/embeddings.npy": "13fe24f37622790f6d6630fbdb5e91742060f95a8d7310597d3bd98f2a7f465c",
+    "embeddings/bge-small-en-v1.5-v1/metadata.parquet": "c9e1febb9f895a64aa00c29de2bc488248fb1d8eb6375f1ed3391aa49f05ba08"
+  },
+  "parameters": {
+    "a": null,
+    "angular_rp_forest": true,
+    "b": null,
+    "coarse_layout_weights": "transition",
+    "coarsen_on_layout_weights": true,
+    "compatibility_layout": true,
+    "dens_frac": 0.3,
+    "dens_lambda": 2.0,
+    "dens_var_shift": 0.1,
+    "densmap": false,
+    "disconnection_distance": null,
+    "exclude_graph_neighbors": false,
+    "force_approximation_algorithm": false,
+    "init": "spectral",
+    "init_rescale": "isotropic",
+    "init_scale_factor": 1.0,
+    "learning_rate": 1.0,
+    "local_connectivity": 1.0,
+    "low_memory": true,
+    "metric": "cosine",
+    "metric_kwds": null,
+    "min_dist": 0.15,
+    "n_components": 2,
+    "n_epochs": 500,
+    "n_jobs": 1,
+    "n_neighbors": 30,
+    "nearest_neighbor_backend": "pynndescent",
+    "negative_sample_rate": 5,
+    "negative_sample_scale": null,
+    "negative_sample_scale_adaptation_samples": 128,
+    "negative_selection_range": 200000,
+    "optimizer": null,
+    "output_dens": false,
+    "output_metric": "euclidean",
+    "output_metric_kwds": null,
+    "precomputed_knn": [
+      null,
+      null,
+      null
+    ],
+    "random_state": 42,
+    "recursive_coarsening_ratio": 4,
+    "recursive_init_kwds": null,
+    "repulsion_strength": 1.0,
+    "set_op_mix_ratio": 1.0,
+    "spread": 1.0,
+    "target_metric": "categorical",
+    "target_metric_kwds": null,
+    "target_n_neighbors": -1,
+    "target_weight": 0.5,
+    "tqdm_kwds": {
+      "desc": "Epochs completed",
+      "bar_format": "{desc}: {percentage:3.0f}%| {bar} {n_fmt}/{total_fmt} [{elapsed}]",
+      "disable": true
+    },
+    "transform_mode": "embedding",
+    "transform_queue_size": 4.0,
+    "transform_seed": 42,
+    "unique": false,
+    "verbose": false
+  },
+  "environment": {
+    "python": "3.12.13",
+    "platform": "Linux-7.1.5-arch1-2-x86_64-with-glibc2.44",
+    "umap-learn": "0.6.0",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "numba": "0.68.1",
+    "llvmlite": "0.50.0",
+    "pynndescent": "0.7.0",
+    "scikit-learn": "1.9.1",
+    "pandas": "3.1.1",
+    "pyarrow": "26.0.1",
+    "threadpoolctl": "3.8.0"
+  },
+  "reproducibility": {
+    "atol": 1e-06,
+    "rtol": 0.0
+  },
+  "output_sha256": {
+    "coordinates.parquet": "0a13d00620af63f7a747ef9ea0e6f5d6ec6c20ad4ff24d6543bce86c065ed9e1"
+  }
+}
