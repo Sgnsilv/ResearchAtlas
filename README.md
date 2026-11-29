@@ -997,19 +997,20 @@ A suíte contempla:
 
 Os testes automatizados não dependem de novas chamadas reais à API OpenAlex.
 
-## Interface
+## Dashboard científico
 
-Execute:
+Na raiz do repositório, execute:
 
 ```bash
 uv run streamlit run app/Home.py
 ```
 
-Acesse:
+Abra [a Home local](http://localhost:8501). O painel lê os artefatos versionados e usa o corpus integral por padrão.
 
-http://localhost:8501
+- **Visão geral do recorte.** Ano de publicação (limites inclusivos), área de amostragem e cluster são combinados por interseção. Limpar os filtros restaura a seleção inicial. Uma lista de áreas ou clusters vazia produz um recorte vazio. As áreas são estratos de coleta, e as contagens descrevem o corpus amostrado. As atribuições vêm da partição `kmeans_k8`. Se estiverem indisponíveis, os gráficos por ano e área continuam disponíveis.
+- **Resultados científicos publicados.** A avaliação da partição, a triagem exploratória de pontes e a concordância humano–IA conservam o escopo da v0.1.0 quando os filtros mudam. Cada agregado complementar pode ficar indisponível de forma independente. Veja os [relatórios de avaliação](reports/experiments/evaluation_stability.md) e [interpretação](reports/experiments/cluster_interpretation.md) para os protocolos e limites.
 
-A interface científica completa, os dashboards interativos e as visualizações de comunidades ainda estão em desenvolvimento.
+Os gráficos do recorte usam o [corpus selecionado](data/processed/dataset_selected.parquet) e as [atribuições de cluster](data/processed/clustering/v1/cluster_assignments.parquet). O contexto usa a [avaliação](data/processed/evaluation/v1/evaluation_metrics.csv), o [resumo de pontes](data/processed/interpretation/v1/bridge_summary.json) e o [resumo da validação](data/processed/interpretation/v1/validation_summary.json). A Home lê somente agregados públicos da validação.
 
 ## Reprodutibilidade
 

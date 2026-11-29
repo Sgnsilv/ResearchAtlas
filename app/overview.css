@@ -1,0 +1,72 @@
+[data-testid="stMainBlockContainer"]:has(.st-key-overview_intro) {
+    max-width: 92rem;
+    padding-top: clamp(4.5rem, 5vw, 4.75rem);
+    padding-bottom: 3rem;
+}
+
+.st-key-overview_intro {
+    padding: 0.35rem 0 0.35rem 1.15rem;
+    border-inline-start: 3px solid #81DDCF;
+}
+
+.st-key-overview_intro h1 {
+    padding: 0;
+    font-size: clamp(2.15rem, 5vw, 3.45rem);
+    letter-spacing: -0.035em;
+}
+
+.st-key-overview_intro [data-testid="stCaptionContainer"] {
+    font-weight: 600;
+}
+
+:is(.st-key-overview_areas, .st-key-overview_clusters) [data-tag] {
+    background-color: #BEA4F7;
+    color: #21182F;
+}
+
+:is(.st-key-overview_areas, .st-key-overview_clusters) [data-tag] button {
+    color: inherit;
+}
+
+.st-key-overview_metrics,
+.st-key-overview_sampling,
+.st-key-overview_clusters_charts {
+    container-type: inline-size;
+}
+
+.st-key-overview_metrics [data-testid="stMetric"] {
+    background: var(--st-secondary-background-color, #13262F);
+}
+
+.st-key-overview_metrics [data-testid="stMetricValue"] {
+    font-variant-numeric: tabular-nums;
+}
+
+/* A largura disponível também depende da posição da barra lateral. */
+@container (max-width: 43rem) {
+    .st-key-overview_sampling [data-testid="stHorizontalBlock"],
+    .st-key-overview_clusters_charts [data-testid="stHorizontalBlock"] {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .st-key-overview_sampling [data-testid="stColumn"],
+    .st-key-overview_clusters_charts [data-testid="stColumn"] {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .st-key-overview_metrics [data-testid="stHorizontalBlock"] {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .st-key-overview_metrics [data-testid="stColumn"] {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .st-key-overview_metrics [data-testid="stMetricValue"] {
+        font-size: 1.55rem;
+    }
+}
