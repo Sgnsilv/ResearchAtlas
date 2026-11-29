@@ -50,8 +50,17 @@ def test_overview_filters_and_reset(isolated_artifacts):
     assert _metrics(app) == initial
     charts = app.get("plotly_chart")
     assert len(charts) == 4
+    cluster_filter = app.sidebar.multiselect(key="overview_clusters")
+    assert cluster_filter.options[7] == "7 · IA em saúde, ética e educação"
+    cluster_chart = json.loads(charts[2].proto.spec)
+    assert cluster_chart["layout"]["yaxis"]["tickvals"] == list(range(8))
+    assert cluster_chart["layout"]["yaxis"]["ticktext"] == cluster_filter.options
+
     composition = json.loads(charts[-1].proto.spec)
     assert composition["layout"]["legend"]["title"]["text"] == "Estrato de amostragem"
+    assert {series["marker"]["pattern"]["shape"] for series in composition["data"]} == {
+        "", "/", ".", "x", "-",
+    }
     assert all("do cluster no recorte" in series["hovertemplate"] for series in composition["data"])
 
     app.sidebar.select_slider(key="overview_years").set_range(2020, 2020)

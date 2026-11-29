@@ -11,18 +11,19 @@ for source in (str(_ROOT), str(_ROOT / "src")):
         sys.path.insert(0, source)
 
 from app.components import load_corpus, render_filters, render_metrics, render_overview_charts
-from research_atlas.dashboard.loaders import REFERENCE_PARTITION
 from research_atlas.dashboard.transforms import summarize_corpus
 
 
 def main() -> None:
     st.set_page_config(page_title="ResearchAtlas", page_icon="🔬", layout="wide")
-    st.title("ResearchAtlas")
-    st.markdown(
-        "Explore o corpus de publicações sobre inteligência artificial recuperadas "
-        "por área de amostragem e seus agrupamentos por similaridade semântica."
-    )
-    st.caption("Fonte dos artigos: OpenAlex · Corpus ResearchAtlas v1")
+    st.html(Path(__file__).with_name("overview.css"))
+    with st.container(key="overview_intro", gap="xsmall"):
+        st.caption("Corpus v1 · OpenAlex")
+        st.title("ResearchAtlas", anchor=False)
+        st.markdown(
+            "Publicações sobre inteligência artificial, organizadas por ano, "
+            "estrato de amostragem e similaridade semântica."
+        )
 
     corpus, assignment_error = load_corpus(with_clusters=True)
     if corpus is None:
@@ -38,16 +39,11 @@ def main() -> None:
     filters = render_filters(corpus)
     summary = summarize_corpus(corpus, filters)
 
-    st.header("Visão geral", anchor=False)
+    st.header("Visão geral do recorte", anchor=False)
     st.caption(
-        "As contagens e os percentuais descrevem o recorte selecionado. "
-        "As áreas são estratos usados na coleta dos artigos."
+        "Contagens e percentuais se referem ao recorte selecionado. "
+        "As áreas representam os estratos usados na coleta."
     )
-    if summary.cluster_count is not None:
-        st.caption(
-            f"Partição semântica de referência: `{REFERENCE_PARTITION}`. "
-            "Na composição, o percentual usa o total de cada cluster no recorte."
-        )
 
     render_metrics(summary)
     if summary.article_count == 0:

@@ -28,12 +28,29 @@ _AREAS_KEY = "overview_areas"
 _CLUSTERS_KEY = "overview_clusters"
 
 _AREA_COLORS = {
-    "Astronomia": "#3868a6",
-    "Biologia": "#2b8577",
-    "Clima": "#b97827",
-    "Engenharia": "#6c60a5",
-    "Medicina": "#a34b67",
+    "Astronomia": "#7DBCF3",
+    "Biologia": "#61D1AF",
+    "Clima": "#F3C36B",
+    "Engenharia": "#BEA4F7",
+    "Medicina": "#EE93B0",
 }
+_AREA_PATTERNS = dict(zip(_AREA_COLORS, ("", "/", ".", "x", "-"), strict=True))
+# Temas provisórios abreviados de reports/experiments/cluster_interpretation.md.
+_CLUSTER_THEMES = {
+    0: "Falhas e manutenção",
+    1: "Estrutura e microscopia",
+    2: "Objetos astronômicos",
+    3: "Controle e robótica",
+    4: "Genética e genômica",
+    5: "Clima e sensoriamento",
+    6: "Diagnóstico e imagem",
+    7: "IA em saúde, ética e educação",
+}
+_CHART_BACKGROUND = "#13262F"
+_CHART_TEXT = "#EEF4F8"
+_CHART_GRID = "#304853"
+_COUNT_COLOR = "#81DDCF"
+_CLUSTER_COLOR = "#BEA4F7"
 _CUSTOM_DATA = ["article_count", "denominator", "percentage"]
 
 FileSignature = tuple[str, int | None, int | None, str | None]
@@ -76,6 +93,11 @@ def _clear_filters() -> None:
         st.session_state.pop(key, None)
 
 
+def _cluster_label(cluster: int) -> str:
+    theme = _CLUSTER_THEMES.get(cluster)
+    return f"{cluster} · {theme}" if theme else str(cluster)
+
+
 def render_filters(corpus: pd.DataFrame) -> CorpusFilters:
     """Mostra as opções do corpus disponível e retorna o recorte solicitado."""
     years = sorted(corpus[YEAR].unique().tolist())
@@ -94,6 +116,7 @@ def render_filters(corpus: pd.DataFrame) -> CorpusFilters:
 
     with st.sidebar:
         st.header("Filtros", anchor=False)
+        st.button("Limpar filtros", on_click=_clear_filters, width="stretch")
         year_range = None
         if len(years) > 1:
             year_range = st.select_slider(
@@ -106,14 +129,15 @@ def render_filters(corpus: pd.DataFrame) -> CorpusFilters:
 
         selected_areas = st.multiselect(
             "Áreas de amostragem", options=areas, default=areas, key=_AREAS_KEY,
-            placeholder="Selecione as áreas",
+            placeholder="Selecione as áreas", wrap=False,
+            help="Estratos usados na coleta dos artigos.",
         )
         selected_clusters = st.multiselect(
             "Clusters", options=clusters, default=clusters, key=_CLUSTERS_KEY,
-            disabled=not clusters, format_func=lambda value: f"Cluster {value}",
+            disabled=not clusters, format_func=_cluster_label, wrap=False,
             placeholder="Selecione os clusters" if clusters else "Sem atribuições disponíveis",
+            help="Os nomes abreviam os temas provisórios da partição de referência.",
         )
-        st.button("Limpar filtros", on_click=_clear_filters, width="stretch")
 
     return CorpusFilters(
         year_range=year_range,
@@ -129,9 +153,33 @@ def render_metrics(summary: CorpusSummary) -> None:
         ("Anos", summary.year_count),
         ("Clusters", summary.cluster_count),
     )
-    for column, (label, value) in zip(st.columns(4), metrics, strict=True):
-        display = f"{value:,}".replace(",", ".") if value is not None else "Indisponível"
-        column.metric(label, display, border=True)
+    with st.container(key="overview_metrics"):
+        for column, (label, value) in zip(st.columns(4), metrics, strict=True):
+            display = f"{value:,}".replace(",", ".") if value is not None else "Indisponível"
+            column.metric(label, display, border=True)
+
+
+def _show_chart(figure, *, key: str, alt: str, height: int) -> None:
+    figure.update_layout(
+        template="plotly_dark",
+        height=height,
+        margin=dict(l=4, r=12, t=12, b=8),
+        paper_bgcolor=_CHART_BACKGROUND,
+        plot_bgcolor=_CHART_BACKGROUND,
+        font=dict(color=_CHART_TEXT, size=12, family="system-ui, sans-serif"),
+        hoverlabel=dict(bgcolor="#0B171E", bordercolor="#59737F", font_color=_CHART_TEXT),
+        modebar=dict(bgcolor=_CHART_BACKGROUND, color="#A5B7C2", activecolor=_CHART_TEXT),
+        separators=",.",
+    )
+    figure.update_xaxes(automargin=True, gridcolor=_CHART_GRID, zeroline=False)
+    figure.update_yaxes(automargin=True, gridcolor=_CHART_GRID, zeroline=False)
+    st.plotly_chart(
+        figure, theme=None, key=key, width="stretch", alt=alt,
+        config={
+            "displaylogo": False, "displayModeBar": "hover", "scrollZoom": False,
+            "modeBarButtonsToRemove": ["zoomIn2d", "zoomOut2d", "autoScale2d"],
+        },
+    )
 
 
 def render_distribution(
@@ -140,44 +188,56 @@ def render_distribution(
     label: str,
     *,
     key: str,
+    height: int,
     horizontal: bool = False,
 ) -> None:
     """Exibe uma tabela agregada de contagens com percentual e base no hover."""
     position = {"x": "article_count", "y": dimension} if horizontal else {
         "x": dimension, "y": "article_count",
     }
-    fill = {"color": AREA, "color_discrete_map": _AREA_COLORS} if dimension == AREA else {
-        "color_discrete_sequence": ["#3868a6"],
-    }
+    color = _CLUSTER_COLOR if dimension == REFERENCE_PARTITION else _COUNT_COLOR
+    fill = (
+        {"color": AREA, "color_discrete_map": _AREA_COLORS}
+        if dimension == AREA else {"color_discrete_sequence": [color]}
+    )
     figure = px.bar(
         table, **position, **fill, labels={dimension: label, "article_count": "Artigos"},
         custom_data=_CUSTOM_DATA,
     )
-    figure.update_layout(
-        height=310, margin=dict(l=8, r=12, t=12, b=8), showlegend=False,
-        separators=",.",
-    )
+    figure.update_layout(showlegend=False, bargap=0.38)
     if horizontal:
-        figure.update_yaxes(type="category", autorange="reversed", title=None)
+        figure.update_yaxes(type="category", autorange="reversed", title=None, showgrid=False)
+        figure.update_xaxes(showgrid=True, rangemode="tozero", tickformat=",d")
     else:
-        figure.update_xaxes(type="category")
+        figure.update_xaxes(type="category", showgrid=False)
+        figure.update_yaxes(showgrid=True, rangemode="tozero", tickformat=",d")
     category = "%{y}" if horizontal else "%{x}"
+    heading = f"{label}: {category}"
+    if dimension == REFERENCE_PARTITION:
+        ids = table[REFERENCE_PARTITION].tolist()
+        names = [_cluster_label(cluster) for cluster in ids]
+        figure.update_yaxes(tickvals=ids, ticktext=names)
+        figure.update_traces(hovertext=names)
+        heading = "Cluster %{hovertext}"
     figure.update_traces(
         hovertemplate=(
-            f"<b>{label}: {category}</b><br>"
-            "%{customdata[0]:d} de %{customdata[1]:d} artigos"
+            f"<b>{heading}</b><br>"
+            "%{customdata[0]:,d} de %{customdata[1]:,d} artigos"
             " (%{customdata[2]:.1f}% do recorte)<extra></extra>"
         )
     )
-    st.plotly_chart(figure, key=key, width="stretch", config={"displaylogo": False})
+    _show_chart(figure, key=key, alt=f"Distribuição dos artigos por {label.lower()}.", height=height)
 
 
-def render_cluster_composition(table: pd.DataFrame) -> None:
+def render_cluster_composition(table: pd.DataFrame, *, height: int) -> None:
     """Exibe a participação dos estratos dentro de cada cluster do recorte."""
+    labels = table[REFERENCE_PARTITION].map(_cluster_label)
     figure = px.bar(
-        table, x=REFERENCE_PARTITION, y="percentage", color=AREA,
-        custom_data=[*_CUSTOM_DATA, AREA],
+        table.assign(cluster_label=labels),
+        x=REFERENCE_PARTITION, y="percentage", color=AREA, pattern_shape=AREA,
+        custom_data=[*_CUSTOM_DATA, AREA, "cluster_label"],
         color_discrete_map=_AREA_COLORS,
+        pattern_shape_map=_AREA_PATTERNS,
         category_orders={
             AREA: sorted(table[AREA].unique().tolist()),
             REFERENCE_PARTITION: table[REFERENCE_PARTITION].unique().tolist(),
@@ -187,41 +247,54 @@ def render_cluster_composition(table: pd.DataFrame) -> None:
             AREA: "Estrato de amostragem",
         },
     )
-    figure.update_xaxes(type="category")
-    figure.update_yaxes(range=[0, 100], ticksuffix="%")
+    figure.update_xaxes(type="category", showgrid=False)
+    figure.update_yaxes(range=[0, 100], ticksuffix="%", showgrid=True)
     figure.update_layout(
-        height=330, margin=dict(l=8, r=12, t=12, b=8), separators=",.",
-        legend=dict(orientation="h", y=-0.24),
+        barmode="stack", bargap=0.38,
+        legend=dict(orientation="h", x=0, y=-0.23, yanchor="top"),
     )
     figure.update_traces(
         hovertemplate=(
-            "<b>Cluster %{x} · %{customdata[3]}</b><br>"
-            "%{customdata[0]:d} de %{customdata[1]:d} artigos"
+            "<b>Cluster %{customdata[4]}</b><br>%{customdata[3]}<br>"
+            "%{customdata[0]:,d} de %{customdata[1]:,d} artigos"
             " (%{y:.1f}% do cluster no recorte)<extra></extra>"
         )
     )
-    st.plotly_chart(figure, key="overview_composition", width="stretch", config={"displaylogo": False})
+    _show_chart(
+        figure, key="overview_composition",
+        alt="Composição percentual dos clusters por estrato de amostragem.", height=height,
+    )
 
 
 def render_overview_charts(summary: CorpusSummary) -> None:
-    year_column, area_column = st.columns(2)
-    with year_column:
-        st.subheader("Artigos por ano", anchor=False)
-        render_distribution(summary.by_year, YEAR, "Ano de publicação", key="overview_by_year")
-    with area_column:
-        st.subheader("Artigos por área de amostragem", anchor=False)
-        render_distribution(
-            summary.by_sampling_area, AREA, "Estrato de amostragem",
-            key="overview_by_area", horizontal=True,
-        )
+    with st.container(key="overview_sampling"):
+        year_column, area_column = st.columns(2)
+        with year_column.container(border=True, gap="xxsmall"):
+            st.subheader("Artigos por ano", anchor=False)
+            render_distribution(
+                summary.by_year, YEAR, "Ano de publicação", key="overview_by_year", height=258,
+            )
+        with area_column.container(border=True, gap="xxsmall"):
+            st.subheader("Artigos por área de amostragem", anchor=False)
+            render_distribution(
+                summary.by_sampling_area, AREA, "Estrato de amostragem",
+                key="overview_by_area", height=258, horizontal=True,
+            )
 
     if summary.cluster_count is not None:
-        cluster_column, composition_column = st.columns([2, 3])
-        with cluster_column:
-            st.subheader("Artigos por cluster", anchor=False)
-            render_distribution(
-                summary.by_cluster, REFERENCE_PARTITION, "Cluster", key="overview_by_cluster",
-            )
-        with composition_column:
-            st.subheader("Composição por área", anchor=False)
-            render_cluster_composition(summary.cluster_composition)
+        st.header("Agrupamentos semânticos", anchor=False)
+        st.caption(
+            f"Partição de referência `{REFERENCE_PARTITION}`, com temas provisórios abreviados. "
+            "Na composição, a base do percentual é o total de cada cluster no recorte."
+        )
+        with st.container(key="overview_clusters_charts"):
+            cluster_column, composition_column = st.columns(2)
+            with cluster_column.container(border=True, gap="xxsmall"):
+                st.subheader("Artigos por cluster", anchor=False)
+                render_distribution(
+                    summary.by_cluster, REFERENCE_PARTITION, "Cluster",
+                    key="overview_by_cluster", height=315, horizontal=True,
+                )
+            with composition_column.container(border=True, gap="xxsmall"):
+                st.subheader("Composição dos clusters por área", anchor=False)
+                render_cluster_composition(summary.cluster_composition, height=315)
