@@ -63,6 +63,7 @@ def main() -> None:
     st.navigation([
         st.Page(_render_home, title="Visão geral", default=True),
         st.Page("Cluster_Explorer.py", title="Cluster Explorer", url_path="cluster-explorer"),
+        st.Page("ML_Experiments.py", title="ML Experiments", url_path="ml-experiments"),
     ]).run()
 
 
