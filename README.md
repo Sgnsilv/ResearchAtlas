@@ -28,7 +28,7 @@ O ResearchAtlas possui um dataset científico balanceado, embeddings semânticos
 
 As etapas de coleta, preparação, representação textual, clusterização exploratória e consolidação quantitativa de métricas foram implementadas e testadas.
 
-A interpretação temática aprofundada, a investigação de pontes interdisciplinares (Issue #09) e a revisão humana das amostras permanecem em desenvolvimento.
+A Issue #09 caracterizou os oito clusters de K-Means BGE, sinalizou 536 candidatos exploratórios a possíveis pontes e consolidou avaliações de 56 artigos por uma pessoa e uma IA. Nove divergências de avaliação permanecem pendentes.
 
 | Indicador | Resultado |
 |---|---:|
@@ -47,7 +47,7 @@ A interpretação temática aprofundada, a investigação de pontes interdiscipl
 | Configurações com rótulos BGE preservados | 18 |
 | Configurações consolidadas na avaliação (BGE + TF-IDF) | 24 |
 | Pares de partições avaliados por ARI | 276 |
-| Testes automatizados | 250 aprovados |
+| Testes automatizados | 376 aprovados |
 
 O arquivo de referência dos artigos é:
 
@@ -135,7 +135,13 @@ ResearchAtlas/
 │       │
 │       ├── analysis/
 │       │   ├── eda.py
-│       │   └── audit.py
+│       │   ├── audit.py
+│       │   ├── composition.py
+│       │   ├── representatives.py
+│       │   ├── bridges.py
+│       │   ├── validation_sample.py
+│       │   ├── validation_agreement.py
+│       │   └── interpretation.py
 │       │
 │       ├── features/
 │       │   ├── embeddings.py
@@ -205,7 +211,8 @@ ResearchAtlas/
 │       ├── semantic_embeddings.md
 │       ├── tfidf_baseline.md
 │       ├── clustering_comparison.md
-│       └── evaluation_stability.md
+│       ├── evaluation_stability.md
+│       └── cluster_interpretation.md
 │
 ├── docs/
 │   ├── dataset.md
@@ -757,7 +764,7 @@ A presença de múltiplas áreas no mesmo cluster não constitui, isoladamente, 
 
 Uma amostra exploratória de 25 artigos foi preparada para revisão humana independente.
 
-A análise temática e a validação das possíveis conexões interdisciplinares serão aprofundadas na Issue #09.
+A análise temática e a avaliação de possíveis conexões interdisciplinares estão documentadas na Issue #09.
 
 #### 10.6. Implementação
 
@@ -906,6 +913,16 @@ data/processed/evaluation/v1/
 
 **Estado:** pipeline, artefatos determinísticos, suíte de testes e documentação científica concluídos na branch da Issue #08, prontos para revisão e abertura de Pull Request para `dev`.
 
+### 12. Interpretação e avaliação temática — Issue #09
+
+A partição `kmeans_k8` foi interpretada com composição por estrato e campo OpenAlex, termos característicos e exemplos de artigos. Os contrastes distinguiram manutenção industrial de controle e robótica na Engenharia, e estrutura molecular de genômica na Biologia. O cluster 7 apresentou a maior mistura por área, com vocabulário de panoramas de IA em saúde, ética e educação.
+
+A triagem encontrou **536 candidatos** (116 fortes e 420 fracos). A classe *forte* é uma hipótese pela combinação de sinais. A concordância entre a avaliadora humana e a IA foi de **31/32** itens no Bloco A e **13/24** no B, com κ de Cohen de 0,909 e 0,151, respectivamente. O registro local contém três consensos explícitos e nove pendências separadas das respostas originais.
+
+Os módulos em `src/research_atlas/analysis/` são `composition.py` (composição), `representatives.py` (termos, artigos e tópicos), `bridges.py` (triagem), `validation_sample.py` (amostra e formulários), `validation_agreement.py` (alinhamento, métricas e divergências) e `interpretation.py` (exportação e verificação).
+
+O pacote em [data/processed/interpretation/v1](data/processed/interpretation/v1) é limitado aos derivados revisáveis listados no [manifesto](data/processed/interpretation/v1/manifest.json). A amostra cega, a chave, as avaliações preenchidas, as justificativas e a tabela individual de candidatos ficam locais. [Resultados e limitações da Issue #09](reports/experiments/cluster_interpretation.md)
+
 ## Comparação entre TF-IDF e BGE
 
 As Issues #06, #07 e #08 avaliaram os mesmos 5.000 artigos alinhados por `openalex_id`, permitindo contrastar representações lexicais e semânticas sob regras explícitas de comparabilidade.
@@ -917,7 +934,7 @@ As Issues #06, #07 e #08 avaliaram os mesmos 5.000 artigos alinhados por `openal
 
 O BGE apresentou maior estabilidade entre inicializações do K-Means, e a comparação combinatória por ARI entre as partições completas BGE e TF-IDF situou-se entre `0,2790` e `0,4686` (excluindo `agglomerative_average_k8`), indicando estrutura macrotemática parcialmente compartilhada com divergências relevantes na organização fina.
 
-Como as representações ocupam espaços vetoriais com dimensionalidade e esparsidade distintas, **valores absolutos maiores de Silhouette não comprovam, isoladamente, superioridade científica**. A validação qualitativa dos agrupamentos pertence à Issue #09.
+Como as representações ocupam espaços vetoriais com dimensionalidade e esparsidade distintas, **valores absolutos maiores de Silhouette não comprovam, isoladamente, superioridade científica**. A interpretação qualitativa de K-Means BGE está documentada na Issue #09.
 
 ## Testes
 
@@ -930,7 +947,7 @@ uv run pytest -q
 Última execução local registrada:
 
 ```text
-250 passed
+376 passed
 ```
 
 ### Testes do baseline TF-IDF
@@ -975,7 +992,8 @@ A suíte contempla:
 - HDBSCAN;
 - Métricas internas, matrizes esparsas e tratamento de partições degeneradas;
 - Consolidação e reconciliação de métricas, estabilidade por semente e concordância ARI;
-- Escrita atômica, determinismo e integridade por SHA-256 dos artefatos.
+- Escrita atômica, determinismo e integridade por SHA-256 dos artefatos;
+- Alinhamento das avaliações, preservação das respostas originais, métricas de concordância e separação dos agregados públicos da chave restrita.
 
 Os testes automatizados não dependem de novas chamadas reais à API OpenAlex.
 
@@ -1050,6 +1068,25 @@ Os artefatos da Issue #08 (`data/processed/evaluation/v1/`) preservam:
 - Protocolo de geometria e amostragem da Silhouette (`metric="cosine"`, `sample_size=2000`, `seed=42`);
 - Separação explícita entre escopos `full`, `grouped_only` e `grouped_intersection`.
 
+### Interpretação de clusters
+
+Verifique os hashes dos insumos públicos e das saídas consolidadas:
+
+```bash
+PYTHONPATH=src uv run python -m research_atlas.analysis.interpretation --verify
+```
+
+A verificação pública confere o pacote e os insumos por SHA-256. Para reproduzir a consolidação, use a amostra histórica já arquivada e a tabela de candidatos nos caminhos descritos no [relatório](reports/experiments/cluster_interpretation.md). Execute o consolidador com `--output-dir` apontando para um diretório novo. Para recalcular a concordância com as decisões registradas, passe o CSV local de divergências a `validation_agreement --consensus-csv` e informe um diretório novo de saída.
+
+O módulo `validation_sample` implementa o protocolo de **novas amostras**. Gere 32 bytes binários com um gerador criptograficamente seguro e guarde o arquivo com acesso restrito, fora do controle de versão. Use um segredo diferente por rodada e preserve-o localmente para repetir a mesma rodada com os mesmos insumos.
+
+```bash
+PYTHONPATH=src uv run python -m research_atlas.analysis.validation_sample \
+  --secret-file /caminho/privado/segredo.bin
+```
+
+O destino padrão de novas amostras é `data/processed/interpretation/validation/v2/`. O segredo é obrigatório e permanece fora do manifesto. A chave, os parâmetros e o gerador da amostra histórica ficam sob guarda local. A reprodução pública da metodologia permite novas amostras e a verificação dos agregados arquivados. A reprodução exata da seleção e da concordância histórica requer o acervo local.
+
 ### Verificação de integridade
 
 É possível verificar a versão do dataset com:
@@ -1082,7 +1119,7 @@ As seguintes limitações devem ser consideradas:
 
 1. A categorização temática da OpenAlex pode apresentar imprecisões.
 2. A presença de termos relacionados à IA não garante aplicação efetiva de IA.
-3. A auditoria humana de relevância científica permanece pendente.
+3. A avaliação da Issue #09 compara uma pessoa e uma IA em uma amostra dirigida de títulos e resumos. A generalização para o corpus e a concordância entre avaliadores humanos permanecem em aberto.
 4. O dataset é artificialmente balanceado por área e ano.
 5. Alertas de qualidade textual não foram utilizados como critérios automáticos de exclusão.
 6. O TF-IDF depende de características lexicais e pode agrupar artigos por vocabulário metodológico compartilhado.
@@ -1098,18 +1135,9 @@ As conclusões devem ser interpretadas como hipóteses e evidências exploratór
 
 ## Próximas etapas
 
-### Issue #09 — Interpretação e validação interdisciplinar
+### Pendências da Issue #09
 
-Investigar:
-
-- Termos e conceitos representativos;
-- Artigos próximos aos centroides;
-- Distribuição por área científica;
-- Composição dos clusters;
-- Possíveis pontes entre áreas;
-- Amostras para auditoria humana;
-- Concordância entre revisores;
-- Evidências e limitações das possíveis conexões interdisciplinares.
+Revisar o pacote antes do versionamento. O encerramento mantém as nove divergências sem consenso como pendentes. As planilhas e decisões individuais têm guarda local.
 
 ### Etapas posteriores
 
@@ -1164,4 +1192,4 @@ Os dados são utilizados conforme as condições de acesso e o protocolo cientí
 
 ---
 
-**Status:** dataset v1, embeddings BGE, baseline TF-IDF + K-Means, clusterização semântica e pipeline de avaliação e estabilidade implementados. A próxima etapa concentra-se na Issue #09 para interpretação temática, auditoria humana e investigação de possíveis conexões interdisciplinares.
+**Status:** dados e modelos das Issues #05–#08 preservados e interpretação da Issue #09 consolidada para revisão, com nove divergências de avaliação pendentes.
