@@ -104,15 +104,31 @@ def _require_text(series: pd.Series, artifact: str) -> None:
         raise ArtifactSchemaError(artifact, f"{series.name} deve conter texto não vazio")
 
 
+def _align_by_id(
+    dataset: pd.DataFrame, rows: pd.DataFrame, artifact: str
+) -> pd.DataFrame:
+    """Alinha linhas com IDs já validados pelo leitor de Parquet."""
+    indexed = rows.set_index(ID)
+    if set(dataset[ID]) != set(indexed.index):
+        raise ArtifactIntegrityError(artifact, "Conjunto de openalex_id divergente do dataset")
+
+    aligned = indexed.loc[dataset[ID]].reset_index(drop=True)
+    if AREA in aligned and not aligned[AREA].eq(dataset[AREA]).all():
+        raise ArtifactIntegrityError(artifact, "sampling_area divergente do dataset")
+    return aligned
+
+
 class DashboardLoader:
     """Carrega dados abaixo de `data/processed` na raiz indicada."""
+
+    _allowed_artifacts = frozenset(_ALLOWED)
 
     def __init__(self, project_root: Path = PROJECT_ROOT):
         self._processed = Path(project_root).resolve() / "data" / "processed"
 
     @contextmanager
     def _open(self, artifact: str, checksum: str | None = None) -> Iterator[BinaryIO]:
-        if artifact not in _ALLOWED:
+        if artifact not in self._allowed_artifacts:
             raise UnauthorizedArtifactError(artifact, "Artefato fora da lista permitida")
 
         path = self._processed / artifact
@@ -187,14 +203,17 @@ class DashboardLoader:
             _require_text(frame[AREA], artifact)
         return frame
 
+    def _read_dataset(self, checksum: str, extra_columns: tuple[str, ...] = ()) -> pd.DataFrame:
+        frame = self._parquet(DATASET, checksum, (ID, YEAR, AREA, *extra_columns))
+        if not is_integer_dtype(frame[YEAR]) or frame[YEAR].isna().any():
+            raise ArtifactSchemaError(DATASET, f"{YEAR} deve conter anos inteiros")
+        return frame
+
     def load_dataset(self) -> pd.DataFrame:
         """Retorna um artigo por ID com ano de publicação e área de amostragem."""
         manifest = self._json(DATASET_MANIFEST, ("dataset_sha256",))
         checksum = self._checksum(manifest, "dataset_sha256", DATASET_MANIFEST)
-        frame = self._parquet(DATASET, checksum, (ID, YEAR, AREA))
-        if not is_integer_dtype(frame[YEAR]) or frame[YEAR].isna().any():
-            raise ArtifactSchemaError(DATASET, f"{YEAR} deve conter anos inteiros")
-        return frame
+        return self._read_dataset(checksum)
 
     def load_assignments(self) -> pd.DataFrame:
         """Retorna ID, rótulo kmeans_k8 e a área de amostragem, se disponível."""
@@ -209,13 +228,7 @@ class DashboardLoader:
     def load_clustered_corpus(self) -> pd.DataFrame:
         """Retorna os artigos na ordem do dataset com a partição ligada por ID."""
         dataset = self.load_dataset()
-        assignments = self.load_assignments().set_index(ID)
-        if set(dataset[ID]) != set(assignments.index):
-            raise ArtifactIntegrityError(ASSIGNMENTS, "Conjunto de openalex_id divergente do dataset")
-
-        aligned = assignments.loc[dataset[ID]].reset_index(drop=True)
-        if AREA in aligned and not aligned[AREA].eq(dataset[AREA]).all():
-            raise ArtifactIntegrityError(ASSIGNMENTS, "sampling_area divergente do dataset")
+        aligned = _align_by_id(dataset, self.load_assignments(), ASSIGNMENTS)
         return dataset.assign(**{REFERENCE_PARTITION: aligned[REFERENCE_PARTITION]})
 
     def load_public_aggregate(self, artifact: str) -> pd.DataFrame | dict:

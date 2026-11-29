@@ -44,9 +44,7 @@ def _render_overview() -> None:
     render_overview_charts(summary)
 
 
-def main() -> None:
-    st.set_page_config(page_title="ResearchAtlas", page_icon="🔬", layout="wide")
-    st.html(Path(__file__).with_name("overview.css"))
+def _render_home() -> None:
     with st.container(key="overview_intro", gap="xsmall"):
         st.caption("Corpus v1 · OpenAlex")
         st.title("ResearchAtlas", anchor=False)
@@ -57,6 +55,15 @@ def main() -> None:
 
     _render_overview()
     render_scientific_context()
+
+
+def main() -> None:
+    st.set_page_config(page_title="ResearchAtlas", page_icon="🔬", layout="wide")
+    st.html(Path(__file__).with_name("overview.css"))
+    st.navigation([
+        st.Page(_render_home, title="Visão geral", default=True),
+        st.Page("Cluster_Explorer.py", title="Cluster Explorer", url_path="cluster-explorer"),
+    ]).run()
 
 
 if __name__ == "__main__":

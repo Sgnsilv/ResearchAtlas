@@ -52,3 +52,11 @@ data/processed/interpretation/v1/*
 !data/processed/interpretation/v1/thematic_contrasts.csv
 !data/processed/interpretation/v1/bridge_summary.json
 !data/processed/interpretation/v1/validation_summary.json
+
+# Issue #11: pacote público de coordenadas da projeção offline.
+!data/processed/projections/
+data/processed/projections/*
+!data/processed/projections/bge-umap-v1/
+data/processed/projections/bge-umap-v1/*
+!data/processed/projections/bge-umap-v1/coordinates.parquet
+!data/processed/projections/bge-umap-v1/manifest.json
