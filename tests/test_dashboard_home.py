@@ -3,20 +3,31 @@
 import json
 import os
 import shutil
+from itertools import dropwhile
 
 import pytest
 from streamlit.testing.v1 import AppTest
 
 from research_atlas.dashboard.loaders import (
     ASSIGNMENTS,
+    BRIDGE_SUMMARY,
     CLUSTER_MANIFEST,
     DATASET,
     DATASET_MANIFEST,
+    EVALUATION_MANIFEST,
+    EVALUATION_METRICS,
+    INTERPRETATION_MANIFEST,
     PROJECT_ROOT,
+    VALIDATION_SUMMARY,
     DashboardLoader,
 )
 
 HOME = PROJECT_ROOT / "app" / "Home.py"
+PUBLIC_ARTIFACTS = (
+    DATASET, DATASET_MANIFEST, ASSIGNMENTS, CLUSTER_MANIFEST,
+    EVALUATION_METRICS, EVALUATION_MANIFEST, BRIDGE_SUMMARY,
+    VALIDATION_SUMMARY, INTERPRETATION_MANIFEST,
+)
 
 
 @pytest.fixture
@@ -26,7 +37,7 @@ def isolated_artifacts(tmp_path, monkeypatch):
 
     processed = tmp_path / "data" / "processed"
     source = PROJECT_ROOT / "data" / "processed"
-    for artifact in (DATASET, DATASET_MANIFEST, ASSIGNMENTS, CLUSTER_MANIFEST):
+    for artifact in PUBLIC_ARTIFACTS:
         target = processed / artifact
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source / artifact, target)
@@ -40,7 +51,6 @@ def _metrics(app):
 
 
 def test_overview_filters_and_reset(isolated_artifacts):
-    # O ambiente contém apenas os arquivos do corpus e da partição.
     app = AppTest.from_file(HOME).run()
     assert app.title[0].value == "ResearchAtlas"
     assert not app.warning
@@ -161,3 +171,94 @@ def test_cache_invalidates_on_manifest_mtime_and_parquet_size(isolated_artifacts
     assert "Checksum SHA-256 divergente" in app.warning[0].value
     app.run()
     assert len(calls) == 3
+
+
+def _published_text(app):
+    published = dropwhile(
+        lambda element: element.type != "header" or element.value != "Resultados científicos publicados",
+        app.main,
+    )
+    return "\n".join(
+        element.value for element in published if element.type in {"markdown", "caption"}
+    )
+
+
+def test_published_results_are_scoped_and_independent_of_filters(isolated_artifacts):
+    app = AppTest.from_file(HOME).run()
+    assert not app.exception
+    original = _published_text(app)
+    for text in (
+        "`kmeans_k8` · **8 clusters temáticos**",
+        "Cobertura **100%** · Silhouette cosseno **0,1472**",
+        "Escopo `full`",
+        "amostra de 2.000 artigos",
+        "**536 candidatos identificados** · 116 fortes · 420 fracos",
+        "hipótese exploratória de triagem",
+        "uma avaliadora humana e uma avaliação por IA",
+        "31/32 (96,88% de concordância exata)",
+        "13/24 (54,17% de concordância exata)",
+        "3 consensos registrados · 9 divergências pendentes",
+    ):
+        assert text in original
+    assert app.expander[0].label == "Temas provisórios publicados"
+    themes = app.table[0].value
+    assert themes["Cluster"].tolist() == list(range(8))
+    assert themes["Tema provisório"].iloc[7] == "Panoramas de IA em saúde, ética e educação"
+
+    app.sidebar.select_slider(key="overview_years").set_range(2020, 2020)
+    app.sidebar.multiselect(key="overview_areas").set_value(["Medicina"])
+    app.sidebar.multiselect(key="overview_clusters").set_value([7]).run()
+    assert _metrics(app)["Artigos"] == "38"
+    assert _published_text(app) == original
+    assert app.table[0].value.equals(themes)
+
+    app.sidebar.multiselect(key="overview_areas").set_value([]).run()
+    assert _metrics(app)["Artigos"] == "0"
+    assert _published_text(app) == original
+
+
+@pytest.mark.parametrize("artifact, warning, unavailable_text", [
+    (EVALUATION_METRICS, "Avaliação publicada da partição indisponível", "Silhouette cosseno"),
+    (BRIDGE_SUMMARY, "Resumo público de pontes indisponível", "536 candidatos identificados"),
+    (VALIDATION_SUMMARY, "Resumo público da validação indisponível", "31/32"),
+])
+def test_missing_published_artifact_degrades_only_its_section(
+    isolated_artifacts, artifact, warning, unavailable_text
+):
+    app = AppTest.from_file(HOME).run()
+    original = _published_text(app)
+    (isolated_artifacts / artifact).unlink()
+    app.run()
+
+    assert _metrics(app)["Artigos"] == "5.000"
+    assert len(app.get("plotly_chart")) == 4
+    assert len(app.warning) == 1
+    assert warning in app.warning[0].value
+    assert artifact in app.warning[0].value
+    published = _published_text(app)
+    assert unavailable_text not in published
+    for result in ("Silhouette cosseno", "536 candidatos identificados", "31/32"):
+        if result != unavailable_text:
+            assert result in published
+
+    shutil.copyfile(PROJECT_ROOT / "data" / "processed" / artifact, isolated_artifacts / artifact)
+    app.run()
+    assert not app.warning
+    assert _published_text(app) == original
+
+
+def test_home_reads_only_explicit_public_artifacts(isolated_artifacts, monkeypatch):
+    paths_read = set()
+    original_open = DashboardLoader._open
+
+    def observe_open(loader, artifact, checksum=None):
+        paths_read.add(artifact)
+        assert artifact in PUBLIC_ARTIFACTS
+        return original_open(loader, artifact, checksum)
+
+    monkeypatch.setattr(DashboardLoader, "_open", observe_open)
+    app = AppTest.from_file(HOME).run()
+
+    assert not app.exception
+    assert paths_read == set(PUBLIC_ARTIFACTS)
+    assert "uma avaliadora humana e uma avaliação por IA" in _published_text(app)

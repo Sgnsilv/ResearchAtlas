@@ -9,11 +9,16 @@ import streamlit as st
 from research_atlas.dashboard.loaders import (
     AREA,
     ASSIGNMENTS,
+    BRIDGE_SUMMARY,
     CLUSTER_MANIFEST,
     DATASET,
     DATASET_MANIFEST,
+    EVALUATION_MANIFEST,
+    EVALUATION_METRICS,
+    INTERPRETATION_MANIFEST,
     PROJECT_ROOT,
     REFERENCE_PARTITION,
+    VALIDATION_SUMMARY,
     YEAR,
     DashboardDataError,
     DashboardLoader,
@@ -22,6 +27,11 @@ from research_atlas.dashboard.transforms import CorpusFilters, CorpusSummary
 
 _DATASET_FILES = (DATASET, DATASET_MANIFEST)
 _ASSIGNMENT_FILES = (ASSIGNMENTS, CLUSTER_MANIFEST)
+_PUBLISHED_MANIFESTS = {
+    EVALUATION_METRICS: EVALUATION_MANIFEST,
+    BRIDGE_SUMMARY: INTERPRETATION_MANIFEST,
+    VALIDATION_SUMMARY: INTERPRETATION_MANIFEST,
+}
 
 _YEARS_KEY = "overview_years"
 _AREAS_KEY = "overview_areas"
@@ -35,16 +45,16 @@ _AREA_COLORS = {
     "Medicina": "#EE93B0",
 }
 _AREA_PATTERNS = dict(zip(_AREA_COLORS, ("", "/", ".", "x", "-"), strict=True))
-# Temas provisórios abreviados de reports/experiments/cluster_interpretation.md.
-_CLUSTER_THEMES = {
-    0: "Falhas e manutenção",
-    1: "Estrutura e microscopia",
-    2: "Objetos astronômicos",
-    3: "Controle e robótica",
-    4: "Genética e genômica",
-    5: "Clima e sensoriamento",
-    6: "Diagnóstico e imagem",
-    7: "IA em saúde, ética e educação",
+# Rótulos curtos e temas provisórios publicados em reports/experiments/cluster_interpretation.md.
+CLUSTER_THEMES = {
+    0: ("Falhas e manutenção", "Diagnóstico de falhas e manutenção industrial"),
+    1: ("Estrutura e microscopia", "Estrutura molecular e microscopia eletrônica"),
+    2: ("Objetos astronômicos", "Observação e caracterização de objetos astronômicos"),
+    3: ("Controle e robótica", "Controle, robótica e sistemas autônomos"),
+    4: ("Genética e genômica", "Genética e genômica"),
+    5: ("Clima e sensoriamento", "Previsão climática e sensoriamento ambiental"),
+    6: ("Diagnóstico e imagem", "Diagnóstico clínico e imagens médicas"),
+    7: ("IA em saúde, ética e educação", "Panoramas de IA em saúde, ética e educação"),
 }
 _CHART_BACKGROUND = "#13262F"
 _CHART_TEXT = "#EEF4F8"
@@ -88,14 +98,33 @@ def load_corpus(*, with_clusters: bool) -> tuple[pd.DataFrame | None, str | None
     return _read_corpus(str(root), signatures, with_clusters=with_clusters)
 
 
+@st.cache_data(max_entries=12, show_spinner=False)
+def _read_published_aggregate(
+    project_root: str, artifact: str, signatures: tuple[FileSignature, ...]
+) -> tuple[pd.DataFrame | dict | None, str | None]:
+    try:
+        return DashboardLoader(Path(project_root)).load_public_aggregate(artifact), None
+    except DashboardDataError as error:
+        return None, str(error)
+
+
+def load_published_aggregate(artifact: str) -> tuple[pd.DataFrame | dict | None, str | None]:
+    """Lê somente o agregado da Home e seu manifesto, com cache independente."""
+    manifest = _PUBLISHED_MANIFESTS[artifact]
+    root = PROJECT_ROOT.resolve()
+    processed = root / "data" / "processed"
+    signatures = tuple(_file_signature(processed / name) for name in (artifact, manifest))
+    return _read_published_aggregate(str(root), artifact, signatures)
+
+
 def _clear_filters() -> None:
     for key in (_YEARS_KEY, _AREAS_KEY, _CLUSTERS_KEY):
         st.session_state.pop(key, None)
 
 
 def _cluster_label(cluster: int) -> str:
-    theme = _CLUSTER_THEMES.get(cluster)
-    return f"{cluster} · {theme}" if theme else str(cluster)
+    themes = CLUSTER_THEMES.get(cluster)
+    return f"{cluster} · {themes[0]}" if themes else str(cluster)
 
 
 def render_filters(corpus: pd.DataFrame) -> CorpusFilters:
