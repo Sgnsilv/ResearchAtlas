@@ -1,0 +1,107 @@
+{
+  "corpus_size": 5000,
+  "candidates": 536,
+  "strong": 116,
+  "weak": 420,
+  "by_cluster_group": {
+    "cluster_7": {
+      "candidates": 118,
+      "strong": 34,
+      "weak": 84
+    },
+    "fora_cluster_7": {
+      "candidates": 418,
+      "strong": 82,
+      "weak": 336
+    }
+  },
+  "signal_counts": {
+    "s1": 367,
+    "s2": 340,
+    "s3": 116
+  },
+  "all_three_signals": 43,
+  "area_pairs": [
+    {
+      "areas": [
+        "Astronomia",
+        "Biologia"
+      ],
+      "articles": 45
+    },
+    {
+      "areas": [
+        "Astronomia",
+        "Clima"
+      ],
+      "articles": 94
+    },
+    {
+      "areas": [
+        "Astronomia",
+        "Engenharia"
+      ],
+      "articles": 116
+    },
+    {
+      "areas": [
+        "Astronomia",
+        "Medicina"
+      ],
+      "articles": 51
+    },
+    {
+      "areas": [
+        "Biologia",
+        "Clima"
+      ],
+      "articles": 25
+    },
+    {
+      "areas": [
+        "Biologia",
+        "Engenharia"
+      ],
+      "articles": 72
+    },
+    {
+      "areas": [
+        "Biologia",
+        "Medicina"
+      ],
+      "articles": 194
+    },
+    {
+      "areas": [
+        "Clima",
+        "Engenharia"
+      ],
+      "articles": 100
+    },
+    {
+      "areas": [
+        "Clima",
+        "Medicina"
+      ],
+      "articles": 38
+    },
+    {
+      "areas": [
+        "Engenharia",
+        "Medicina"
+      ],
+      "articles": 73
+    }
+  ],
+  "parameters": {
+    "neighbor_k": 15,
+    "min_other_area_share": 0.4,
+    "min_topic_score": 0.1
+  },
+  "s3_strong_by_cutoff": {
+    "0.10": 116,
+    "0.20": 62,
+    "0.50": 0
+  },
+  "s3_decision": "Corte reduzido de 0,50 para 0,10 após a primeira análise exploratória."
+}

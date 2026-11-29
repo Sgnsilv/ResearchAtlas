@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "partition": "kmeans_k8",
+  "input_sha256": {
+    "dataset_selected.parquet": "533fe010fee10dcc87e4ec196886e8a8d9ec6e17f0f4f3d507dc0cf278c79389",
+    "embeddings/bge-small-en-v1.5-v1/metadata.parquet": "c9e1febb9f895a64aa00c29de2bc488248fb1d8eb6375f1ed3391aa49f05ba08",
+    "embeddings/bge-small-en-v1.5-v1/embeddings.npy": "13fe24f37622790f6d6630fbdb5e91742060f95a8d7310597d3bd98f2a7f465c",
+    "embeddings/bge-small-en-v1.5-v1/manifest.json": "df19a1b193bd99e47fa3acce527a5bbfed5f3af4427aa5366b2b377f62485680",
+    "clustering/v1/cluster_assignments.parquet": "ad0715fc912c83f7eb732580b454c8d1f28b4f5b2a5d4b9a1ac2f2b427762f75",
+    "clustering/v1/manifest.json": "f75587fd2216adefcc4ffa818f15d2a0a1c7e1523ecc4998d9a9621024148be8"
+  },
+  "representative_parameters": {
+    "seed": 42,
+    "n_nearest": 5,
+    "n_random": 3,
+    "n_minority": 2,
+    "ngram_range": [
+      1,
+      2
+    ],
+    "min_df": 5,
+    "min_cluster_docs": 3,
+    "prior_strength": 500.0,
+    "stop_words": "english",
+    "token_pattern": "(?u)\\b[^\\W\\d_]{2,}\\b",
+    "binary_presence": true,
+    "top_terms": 10,
+    "term_pool": 50,
+    "vocabulary_size": 21332,
+    "text": "título + '. ' + resumo (build_article_texts)"
+  },
+  "validation_disclosure": "Somente agregados. Insumos individuais sob guarda local.",
+  "representative_disclosure": "Artigos da amostra de validação omitidos da tabela pública.",
+  "output_sha256": {
+    "cluster_composition.csv": "6c2e2f7932f3462b57d0f7ec694fbc91a9a9f001be4cb5c06b66320ac400b5aa",
+    "characteristic_terms.csv": "344d1e0dfa13843aacccc8e9d1aa7e8452fe74b7341defe035001776b67743db",
+    "representative_articles.csv": "02239833d3cf2baa65fad8ed225740d8e893ad5e4abee2faf1a6fe3a4f31bcf3",
+    "openalex_topics.csv": "531d6f8d99931e9fee65f5a895e67b81f53bc3e138fb41e30e4015ea539dc7f5",
+    "thematic_contrasts.csv": "b1c98b022d26f5cf55d617835bbbaf831d4b746c14140dc2804b27b932f6d369",
+    "bridge_summary.json": "64c46fa79232bf1acd78ebdbc25f9fddd34f6c6499df4fe2a7a300c275120e02",
+    "validation_summary.json": "f64b48ceda2cd9e011d867ad3771a4a87a7464980e2d866652f5f8f6939e61fa"
+  }
+}
