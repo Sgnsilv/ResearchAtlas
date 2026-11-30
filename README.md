@@ -1012,6 +1012,31 @@ Abra [a Home local](http://localhost:8501). O painel lê os artefatos versionado
 
 Os gráficos do recorte usam o [corpus selecionado](data/processed/dataset_selected.parquet) e as [atribuições de cluster](data/processed/clustering/v1/cluster_assignments.parquet). O contexto usa a [avaliação](data/processed/evaluation/v1/evaluation_metrics.csv), o [resumo de pontes](data/processed/interpretation/v1/bridge_summary.json) e o [resumo da validação](data/processed/interpretation/v1/validation_summary.json). A Home lê somente agregados públicos da validação.
 
+### Publicação no Streamlit Community Cloud
+
+As páginas Visão geral, Cluster Explorer e ML Experiments compartilham o mesmo ponto de entrada. Elas leem os artefatos públicos versionados em `data/processed/`, incluindo as coordenadas UMAP já calculadas, sem consultar a API OpenAlex. Os links para OpenAlex e DOI são referências para o leitor.
+
+O Community Cloud executa a aplicação a partir da raiz do repositório, usa `uv.lock` para instalar as dependências e lê o tema em `.streamlit/config.toml`. Para reproduzir a instalação e iniciar o painel a partir da raiz, execute os comandos abaixo. [Organização de arquivos](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/file-organization) · [Dependências](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/app-dependencies)
+
+```bash
+uv sync --python 3.12 --locked --no-dev
+uv run --no-sync streamlit run app/Home.py
+```
+
+Depois que a versão revisada estiver em `main`, abra o [Streamlit Community Cloud](https://share.streamlit.io/) com a conta GitHub que administra o repositório. Em **Create app**, selecione **Yup, I have an app** e use os seguintes parâmetros.
+
+| Campo | Valor |
+| --- | --- |
+| Repositório | `Sgnsilv/ResearchAtlas` |
+| Branch | `main` |
+| Main file path | `app/Home.py` |
+| Python version, em **Advanced settings** | `3.12` |
+| Secrets | Deixar em branco |
+
+Salve as opções, clique em **Deploy** e aguarde a instalação nos logs. Confira a visibilidade pública e abra a URL em uma sessão anônima. Navegue pelas três páginas, teste um filtro da Visão geral, selecione um artigo no Cluster Explorer e altere a representação em ML Experiments. [Publicação](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy) · [Visibilidade do aplicativo](https://docs.streamlit.io/deploy/streamlit-community-cloud/share-your-app)
+
+Mantenha `.env`, `.streamlit/secrets.toml`, dados brutos e planilhas individuais de validação fora do Git. A fonte dos metadados é a OpenAlex, que disponibiliza seus dados sob CC0. Os artigos vinculados podem ter termos próprios conforme sua publicação de origem. [Licenças na OpenAlex](https://help.openalex.org/data/licenses/)
+
 ## Reprodutibilidade
 
 As etapas experimentais utilizam versões identificáveis dos dados e parâmetros explícitos.
