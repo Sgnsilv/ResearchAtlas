@@ -147,7 +147,7 @@ A hipótese de interdisciplinaridade será investigada nos experimentos semânti
 
 ## 7. Reprodutibilidade
 
-Com o ambiente do projeto configurado e uma chave válida da OpenAlex, executar:
+Para repetir a coleta piloto, use uma cópia de trabalho separada, configure o ambiente e forneça a chave OpenAlex no `.env` local. Os comandos gravam nos caminhos padrão da cópia. [Ambiente experimental](../../docs/experiments.md#ambiente-experimental)
 
 ```bash
 PYTHONPATH=src uv run --env-file .env python -m research_atlas.data.pilot

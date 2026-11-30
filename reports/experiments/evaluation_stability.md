@@ -4,7 +4,7 @@
 **Dataset:** ResearchAtlas v1 (`5.000` artigos)  
 **Representações avaliadas:** `BAAI/bge-small-en-v1.5` (`384d`, L2) e `TF-IDF` esparso (`10.000` e `20.000` características, L2)  
 **Artefatos de referência:** `data/processed/evaluation/v1/`  
-**Status:** pipeline implementado, artefatos determinísticos exportados e validados por `250` testes automatizados
+**Validação da entrega original (Issue #08):** pipeline implementado e artefatos exportados, com `250` testes automatizados aprovados à época.
 
 ## 1. Objetivo
 
@@ -230,13 +230,15 @@ O pipeline da Issue #08 está organizado em `src/research_atlas/evaluation/`:
 - `stability.py`: consolidação da estabilidade entre sementes, assinatura canônica de partições e cálculo de concordância ARI em escopo completo e em interseção agrupada;
 - `export.py`: interface de execução explícita e escrita atômica em diretório temporário com verificação pós-escrita de hashes SHA-256.
 
-Comando de reprodução determinística:
+Comando de reprodução em um diretório separado:
 
 ```bash
-PYTHONPATH=src uv run python -m research_atlas.evaluation.export
+evaluation_run=$(mktemp -d)
+PYTHONPATH=src uv run python -m research_atlas.evaluation.export \
+  --output-dir "$evaluation_run/evaluation-v1"
 ```
 
-Artefatos gerados em `data/processed/evaluation/v1/` (`run_id` determinístico `b11fb931938fc7f4575495ff6523a3786baf3361bebb1288d79c833b3917c4d9`):
+Artefatos de referência versionados em `data/processed/evaluation/v1/` (`run_id` determinístico `b11fb931938fc7f4575495ff6523a3786baf3361bebb1288d79c833b3917c4d9`):
 
 | Arquivo | Registros / Dimensão | SHA-256 |
 |---|---|---|
@@ -247,7 +249,7 @@ Artefatos gerados em `data/processed/evaluation/v1/` (`run_id` determinístico `
 | `identical_partitions.csv` | `2` linhas × `15` colunas | `1c2a6931633ad487473ed6c2db715be4ca9a6b67508df17ecab427f9aa682cad` |
 | `manifest.json` | Manifesto (`16` insumos + `5` saídas) | `3988a6b121c7804e9ef317aae8e1c529d9a6467b2bee9967cef3db2b8b9f3466` |
 
-Duas execuções consecutivas produzem exatamente os mesmos bytes e os mesmos hashes SHA-256 (nenhum timestamp variável de relógio é gravado no manifesto).
+Duas execuções consecutivas no mesmo ambiente produzem os mesmos bytes e hashes SHA-256. O manifesto não grava timestamps variáveis de relógio. Entre ambientes, pequenas diferenças de ponto flutuante podem alterar os hashes e o `run_id` da nova exportação. Os hashes acima identificam o pacote publicado.
 
 ## 8. Limitações metodológicas e resultados inconclusivos
 
