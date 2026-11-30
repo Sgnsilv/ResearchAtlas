@@ -6,10 +6,12 @@ Investigar, de forma exploratória e reproduzível, possíveis comunidades cient
 
 ## Dataset de referência
 
-- **Fonte:** OpenAlex (`docs/dataset.md`)
+- **Fonte:** OpenAlex. [Protocolo de coleta e seleção](dataset.md)
 - **Período:** 2020–2025
 - **Amostra selecionada (v1):** `5.000` artigos únicos (`1.000` por área em `30` estratos área × ano)
 - **Áreas:** Medicina, Astronomia, Biologia, Clima/Meio Ambiente e Engenharia
+
+As cinco áreas são estratos de amostragem. Os 30 estratos área × ano organizam a seleção do corpus. As proporções da amostra descrevem esse desenho e não estimam a distribuição da produção científica na OpenAlex.
 
 ## Representações e algoritmos
 
@@ -19,7 +21,7 @@ Investigar, de forma exploratória e reproduzível, possíveis comunidades cient
 | E2 | `BAAI/bge-small-en-v1.5` (`384d`, L2) | K-Means | Implementado (Issue #07) |
 | E3 | `BAAI/bge-small-en-v1.5` (`384d`, L2) | HDBSCAN (`eom` e `leaf`) | Implementado (Issue #07) |
 | E4 | `BAAI/bge-small-en-v1.5` (`384d`, L2) | Agglomerative (`average`, `complete`, `ward`) | Implementado (Issue #07) |
-| E5 | Grafo de similaridade / citações | Detecção de comunidades | Planejado |
+| E5 | Grafo de citações | Detecção de comunidades com Leiden | Extensão opcional pós-MVP ([Issue #13](https://github.com/Sgnsilv/ResearchAtlas/issues/13)) |
 
 ## Protocolo de avaliação e concordância (Issue #08)
 
@@ -28,7 +30,7 @@ Investigar, de forma exploratória e reproduzível, possíveis comunidades cient
    - Davies-Bouldin e Calinski-Harabasz calculados em geometria euclidiana apenas sobre embeddings densos BGE.
    - Matrizes TF-IDF não são densificadas; DB e CH permanecem ausentes com justificativa estruturada (`matriz_esparsa_nao_densificada`).
 2. **Escopo e comparabilidade:**
-   - Partições completas (`full`) e partições parciais com ruído `-1` (`grouped_only`, HDBSCAN) nunca são comparadas diretamente como equivalentes.
+   - `full` avalia o corpus integral. Em `grouped_only`, cada configuração HDBSCAN exclui seus próprios artigos rotulados como ruído (`-1`). Leia as métricas junto com o número de artigos agrupados, a cobertura e a proporção de ruído. Configurações distintas podem excluir artigos diferentes.
    - Valores absolutos de Silhouette obtidos em espaços vetoriais distintos (BGE `384d` versus TF-IDF esparso) não comprovam superioridade científica.
 3. **Estabilidade versus concordância por ARI:**
    - **Estabilidade por semente (`seed_initialization`):** ARI entre execuções do K-Means com sementes distintas (`11, 21, 42, 73, 101`) sobre o mesmo espaço e `k`.
@@ -37,6 +39,10 @@ Investigar, de forma exploratória e reproduzível, possíveis comunidades cient
    - **Estabilidade sob reamostragem:** não executada nesta etapa, permanecendo registrada como limitação metodológica.
 4. **Validação científica:**
    - Coocorrência de múltiplas áreas de amostragem em um mesmo cluster e valores favoráveis de métricas internas não comprovam interdisciplinaridade; a interpretação temática e a avaliação de uma amostra estão documentadas na Issue #09.
+
+## Projeção visual no Cluster Explorer
+
+O UMAP projeta os embeddings BGE em duas dimensões. O mapa mantém as coordenadas ao trocar a partição, cujos rótulos são produzidos no espaço de origem. As distâncias globais, a densidade e a separação visual podem mudar com a projeção. A proximidade entre pontos orienta a inspeção de artigos. As métricas internas e a triagem de pontes usam os espaços e protocolos descritos nas etapas científicas. [Manifesto da projeção](../data/processed/projections/bge-umap-v1/manifest.json)
 
 ## Protocolo de interpretação e validação (Issue #09)
 
@@ -56,7 +62,7 @@ Para novas rodadas, o gerador exige um arquivo externo com 32 bytes aleatórios.
 
 ## Infraestrutura e reprodutibilidade
 
-- Python `3.12` gerenciado com `uv` e suíte automatizada em `pytest`
+- Python `3.12` com `uv`, `uv.lock`, testes em pytest e lint em Ruff
 - Google Colab (GPU T4) para geração de embeddings e cadernos exploratórios
 - Artefatos versionados com manifestos determinísticos e verificação por SHA-256
-- Streamlit para visualização interativa
+- Streamlit para visualização interativa dos artefatos versionados. [Arquitetura](architecture.md) · [Comandos de reprodução](experiments.md#reprodutibilidade)

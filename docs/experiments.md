@@ -1,0 +1,859 @@
+# Experimentos e reprodução — ResearchAtlas
+
+Este guia preserva o registro metodológico e os resultados de referência das Issues #01–#09. Os caminhos de código e os comandos são relativos à raiz da cópia de trabalho. Use o [README](../README.md#executar-localmente) para iniciar o painel e a [metodologia](methodology.md) para interpretar os resultados.
+
+## Pergunta científica
+
+É possível identificar comunidades de pesquisa interdisciplinares a partir da similaridade semântica de artigos sobre aplicações de inteligência artificial e descobrir conexões entre áreas científicas distintas?
+
+## Ambiente experimental
+
+Use Python 3.12 e instale o ambiente a partir do lockfile com `uv sync --locked`. Para repetir etapas dos [notebooks](../notebooks/), consulte as dependências e o ambiente registrados em cada caderno. Execute os notebooks em uma cópia dedicada, com saídas separadas do corpus e dos artefatos publicados. Uma nova coleta depende do estado da OpenAlex no momento da consulta.
+
+Para novas coletas, copie `.env.example` para `.env` na cópia de trabalho e preencha localmente `OPENALEX_API_KEY`. A verificação e a análise dos artefatos públicos existentes usam os arquivos já versionados. Mantenha a chave e o cache bruto fora do Git. [Autenticação da OpenAlex](https://help.openalex.org/api/authentication/)
+
+## Corpus e resultados de referência
+
+| Indicador | Resultado |
+|---|---:|
+| Artigos selecionados | 5.000 |
+| Identificadores únicos | 5.000 |
+| Candidatos estruturalmente válidos | 11.210 |
+| Artigos por área de amostragem | 1.000 |
+| Estratos área × ano preenchidos | 30/30 |
+| Déficit de amostragem | 0 |
+| Artigos recuperados por múltiplas áreas | 7 |
+| Artigos sinalizados para revisão textual | 195 |
+| Embeddings BGE | 5.000 × 384 |
+| Características do baseline TF-IDF selecionado | 10.000 |
+| Clusters do baseline TF-IDF selecionado | 8 |
+| Algoritmos de clusterização semântica | 3 |
+| Configurações com rótulos BGE preservados | 18 |
+| Configurações consolidadas na avaliação (BGE + TF-IDF) | 24 |
+| Pares de partições avaliados por ARI | 276 |
+
+O arquivo de referência dos artigos é:
+
+`data/processed/dataset_selected.parquet`
+
+**SHA-256 do dataset selecionado v1:**
+
+```text
+533fe010fee10dcc87e4ec196886e8a8d9ec6e17f0f4f3d507dc0cf278c79389
+```
+
+O hash identifica a versão exata do arquivo utilizada nos experimentos. Uma nova coleta na OpenAlex não é necessariamente idêntica.
+
+## Etapas experimentais e resultados
+
+### 1. Protocolo científico
+
+O documento `docs/dataset.md` registra:
+
+- Pergunta científica;
+- Objetivos e hipóteses;
+- Áreas do conhecimento;
+- Critérios de inclusão e exclusão;
+- Período de publicação;
+- Estratégia de consulta à OpenAlex;
+- Decisões metodológicas.
+
+A definição antecipada do protocolo busca reduzir alterações arbitrárias nos critérios de coleta e análise.
+
+### 2. Cliente OpenAlex
+
+Implementado em:
+
+`src/research_atlas/data/openalex.py`
+
+Funcionalidades:
+
+- Autenticação por variável de ambiente;
+- Recuperação de artigos científicos;
+- Consultas filtradas por área e termos;
+- Paginação por cursor;
+- Amostragem com semente;
+- Retentativas para falhas HTTP;
+- Tratamento de respostas;
+- Persistência de dados para processamento.
+
+### 3. Pré-processamento
+
+Implementado em:
+
+`src/research_atlas/data/preprocessing.py`
+
+Operações:
+
+- Reconstrução de resumos;
+- Normalização de identificadores;
+- Normalização textual;
+- Validação estrutural;
+- Deduplicação;
+- Sinalização de possíveis problemas de qualidade textual.
+
+A sinalização de qualidade não implica exclusão automática de artigos.
+
+### 4. Dataset piloto
+
+Para uma nova coleta do piloto, use uma cópia de trabalho separada. O comando escreve nos caminhos padrão dessa cópia.
+
+```bash
+PYTHONPATH=src uv run --env-file .env python -m research_atlas.data.pilot
+```
+
+A execução documentada produziu:
+
+| Indicador | Resultado |
+|---|---:|
+| Registros brutos | 400 |
+| Artigos únicos | 398 |
+| Artigos sinalizados | 13 |
+
+O piloto ajudou a identificar possíveis problemas de resumos e viés temporal associado a consultas ordenadas por relevância.
+
+Relatório:
+
+`reports/experiments/pilot_dataset.md`
+
+### 5. Análise exploratória
+
+Implementada em:
+
+`src/research_atlas/analysis/eda.py`
+
+Execução:
+
+```bash
+PYTHONPATH=src uv run python -m research_atlas.analysis.eda
+```
+
+A análise exploratória contempla:
+
+- Distribuição por ano;
+- Distribuição por área;
+- Comprimento dos resumos;
+- Alertas de qualidade textual;
+- Visualizações descritivas.
+
+A análise original foi aplicada ao dataset piloto. Execute conjuntamente a coleta, a análise exploratória e a preparação da auditoria na cópia separada.
+
+### 6. Preparação da auditoria humana
+
+Implementada em:
+
+`src/research_atlas/analysis/audit.py`
+
+Execução:
+
+```bash
+PYTHONPATH=src uv run python -m research_atlas.analysis.audit
+```
+
+O módulo prepara dois arquivos CSV independentes com a mesma amostra de 100 artigos, sendo 20 por área.
+
+A auditoria contempla critérios de:
+
+- Relevância para Inteligência Artificial;
+- Pertinência à área científica;
+- Qualidade do resumo;
+- Consistência dos metadados.
+
+**Estado:** amostra preparada; revisão humana pendente.
+
+### 7. Dataset científico v1
+
+O módulo:
+
+`src/research_atlas/data/dataset.py`
+
+integra consultas amostradas, validação, deduplicação, seleção estratificada, relatórios e exportação.
+
+Exemplo de nova coleta em uma cópia de trabalho separada. A CLI escreve em `data/processed/` e pode substituir as saídas de referência se for executada no checkout principal.
+
+```bash
+PYTHONPATH=src uv run --env-file .env python \
+  -m research_atlas.data.dataset \
+  --sample-size 100 \
+  --target-per-area 1000 \
+  --seed 42 \
+  --rounds 1
+```
+
+#### Resultado da coleta de referência
+
+Foram obtidos 11.210 candidatos estruturalmente válidos, dos quais 5.000 artigos únicos foram selecionados para o dataset v1.
+
+| Área de amostragem | Artigos |
+|---|---:|
+| Medicina | 1.000 |
+| Astronomia | 1.000 |
+| Biologia | 1.000 |
+| Clima | 1.000 |
+| Engenharia | 1.000 |
+| **Total** | **5.000** |
+
+Os 30 estratos de área × ano foram preenchidos, com aproximadamente 166 ou 167 artigos por estrato.
+
+O dataset foi deliberadamente balanceado e não representa a distribuição natural da produção científica na OpenAlex.
+
+#### Qualidade textual
+
+| Indicador | Artigos |
+|---|---:|
+| Resumo com menos de 50 palavras | 72 |
+| Resumo com mais de 500 palavras | 122 |
+| Conteúdo suspeito | 8 |
+| Pelo menos um alerta | 195 |
+
+Os alertas podem se sobrepor.
+
+Distribuição por área:
+
+| Área | Artigos sinalizados |
+|---|---:|
+| Medicina | 55 |
+| Astronomia | 22 |
+| Biologia | 81 |
+| Clima | 21 |
+| Engenharia | 16 |
+
+O cache das respostas é armazenado em:
+
+`data/raw/openalex_cache/`
+
+Uma nova coleta sem o mesmo cache pode retornar resultados diferentes devido à evolução da OpenAlex.
+
+Relatório:
+
+`reports/experiments/final_dataset.md`
+
+### 8. Embeddings semânticos — Issue #05
+
+Foram utilizados embeddings produzidos pelo modelo:
+
+`BAAI/bge-small-en-v1.5`
+
+Cada um dos 5.000 artigos foi representado em um espaço vetorial de 384 dimensões.
+
+#### Estratégia de representação
+
+| Parâmetro | Valor |
+|---|---|
+| Entrada | Título + resumo |
+| Limite do modelo | 512 tokens |
+| Janela | 510 tokens de conteúdo + tokens especiais |
+| Sobreposição | 64 tokens |
+| Agregação | Média ponderada dos trechos |
+| Normalização | L2 |
+| Ambiente | Google Colab, GPU Tesla T4 |
+
+Foram processados 5.678 trechos, produzindo 5.000 vetores normalizados.
+
+A implementação reutilizável de segmentação e agregação está disponível em:
+
+`src/research_atlas/features/embeddings.py`
+
+#### Artefatos
+
+```text
+data/processed/embeddings/bge-small-en-v1.5-v1/
+├── embeddings.npy
+├── metadata.parquet
+└── manifest.json
+```
+
+**SHA-256 de `embeddings.npy`:**
+
+```text
+13fe24f37622790f6d6630fbdb5e91742060f95a8d7310597d3bd98f2a7f465c
+```
+
+Exemplo de carregamento:
+
+```python
+import numpy as np
+import pandas as pd
+
+base = "data/processed/embeddings/bge-small-en-v1.5-v1"
+
+embeddings = np.load(
+    f"{base}/embeddings.npy",
+    allow_pickle=False,
+)
+
+metadata = pd.read_parquet(
+    f"{base}/metadata.parquet"
+)
+
+print(embeddings.shape)  # (5000, 384)
+print(metadata.shape)    # (5000, 9)
+```
+
+A coluna `embedding_index` preserva a correspondência entre vetores e artigos.
+
+**Notebook:** `notebooks/01_embeddings_semanticos.ipynb`
+
+**Relatório:** `reports/experiments/semantic_embeddings.md`
+
+### 9. Baseline TF-IDF + K-Means — Issue #06
+
+Foi implementado um baseline lexical de clusterização sobre os mesmos 5.000 artigos utilizados na representação semântica BGE.
+
+A entrada é formada pela concatenação do título e do resumo.
+
+As áreas científicas não são utilizadas como rótulos de treinamento.
+
+#### Configuração de referência
+
+| Parâmetro | Valor |
+|---|---|
+| Vetorização | TF-IDF |
+| Normalização | L2 |
+| Vocabulário máximo | 10.000 características |
+| ngram_range | (1, 2) |
+| min_df | 3 |
+| max_df | 0,95 |
+| stop_words | english |
+| sublinear_tf | True |
+| Algoritmo | K-Means |
+| k | 8 |
+| random_state | 42 |
+| n_init | 10 |
+| Silhouette | Distância cosseno, amostra de 2.000 artigos |
+
+A matriz inicial de TF-IDF com 20.000 características apresentou:
+
+- 5.000 linhas;
+- 20.000 colunas;
+- 648.816 valores não nulos;
+- Densidade de 0,6488%;
+- Representação esparsa CSR.
+
+#### Experimentos
+
+Foram realizados:
+
+- Variação de `k` entre 2 e 15;
+- Análise de sensibilidade dos parâmetros do TF-IDF;
+- Comparação entre unigramas e unigramas + bigramas;
+- Comparação de tamanhos de vocabulário;
+- Análise de estabilidade entre inicializações;
+- Inspeção exploratória dos temas dos clusters.
+
+A estabilidade foi avaliada com as sementes 11, 21, 42, 73 e 101.
+
+#### Resultados
+
+| TF-IDF 10k | Silhouette | ARI médio | Maior cluster |
+|---|---:|---:|---:|
+| k=5 | 0,0130 | 0,6578 | 38,64% |
+| **k=8** | **0,0146** | **0,6692** | **19,52%** |
+| k=13 | 0,0156 | 0,5044 | 13,68% |
+
+O valor `k=8` foi selecionado como compromisso entre separação, estabilidade e distribuição dos agrupamentos.
+
+Essa configuração não representa necessariamente o número verdadeiro de comunidades científicas.
+
+A Silhouette permaneceu baixa nas configurações avaliadas.
+
+#### Interpretação temática preliminar
+
+| Cluster | Artigos | Tema |
+|---|---:|---|
+| 0 | 772 | Controle, robótica e sistemas |
+| 1 | 976 | Predição climática e meteorológica |
+| 2 | 140 | COVID-19 e diagnóstico |
+| 3 | 424 | Diagnóstico por imagens e câncer |
+| 4 | 554 | Aplicações gerais de IA na saúde |
+| 5 | 883 | Deep Learning e análise de imagens |
+| 6 | 631 | Galáxias e classificação astronômica |
+| 7 | 620 | Genômica, proteínas e genética |
+
+Os temas foram inferidos a partir de termos de maior peso nos centroides e inspeção de títulos representativos.
+
+O agrupamento de artigos de diferentes áreas por vocabulário compartilhado pode indicar similaridade metodológica, sem necessariamente comprovar interdisciplinaridade.
+
+#### Implementação
+
+- Notebook: `notebooks/03_baseline_tfidf_kmeans.ipynb`
+- Módulo: `src/research_atlas/features/tfidf.py`
+- Testes: `tests/test_tfidf.py`
+- Integração: `tests/test_tfidf_artifacts.py`
+
+#### Artefatos
+
+```text
+data/processed/tfidf_baseline/v1/
+├── tfidf_assignments.parquet
+├── kmeans_k_sensitivity.csv
+├── tfidf_parameter_sensitivity.csv
+├── tfidf_stability.csv
+├── tfidf_final_candidates.csv
+└── manifest.json
+```
+
+Os artefatos preservam rótulos de seis configurações selecionadas, tabelas de sensibilidade, métricas e parâmetros experimentais.
+
+O manifesto registra a versão do dataset e checksums dos arquivos.
+
+**Relatório:** [Baseline TF-IDF + K-Means](../reports/experiments/tfidf_baseline.md)
+
+**Estado:** implementação, experimentos, testes e documentação concluídos e integrados à `dev` por meio do PR #22.
+
+### 10. Clusterização semântica — Issue #07
+
+Foram implementadas e comparadas três abordagens de clusterização não supervisionada utilizando os mesmos 5.000 embeddings BGE normalizados:
+
+1. K-Means;
+2. Agglomerative Clustering;
+3. HDBSCAN.
+
+O objetivo é analisar como diferentes algoritmos organizam os artigos no espaço semântico e quais diferenças surgem em relação à quantidade de clusters, distribuição dos agrupamentos e identificação de ruído.
+
+As áreas científicas não foram utilizadas no treinamento dos algoritmos.
+
+#### 10.1. K-Means
+
+Foram avaliados valores de `k` entre 2 e 15.
+
+Configuração:
+
+- `random_state=42`;
+- `n_init=10`;
+- Embeddings normalizados;
+- Avaliação por Silhouette com distância cosseno;
+- Amostra de 2.000 artigos na Silhouette.
+
+Resultados:
+
+| Indicador | Resultado |
+|---|---:|
+| Maior Silhouette | 0,1472 |
+| k da maior Silhouette | 8 |
+| Menor Davies-Bouldin | 2,9904 |
+| k do menor Davies-Bouldin | 9 |
+| Maior Calinski-Harabasz | 361,87 |
+| k do maior Calinski-Harabasz | 2 |
+
+Os diferentes indicadores favoreceram configurações distintas.
+
+O valor `k=8` foi mantido como candidato para análise temática.
+
+##### Estabilidade entre inicializações
+
+Foram avaliadas cinco sementes: 11, 21, 42, 73 e 101.
+
+| k | ARI médio |
+|---|---:|
+| 5 | 0,9979 |
+| 7 | 0,9471 |
+| 8 | 0,8621 |
+| 9 | 0,8926 |
+
+O valor `k=5` apresentou maior consistência entre inicializações.
+
+O ARI mede a concordância entre partições e não representa uma medida direta de interdisciplinaridade.
+
+#### 10.2. Agglomerative Clustering
+
+Foram comparados três métodos de ligação, mantendo oito clusters.
+
+| Linkage | Distância | Silhouette | Maior cluster |
+|---|---|---:|---:|
+| Average | Cosseno | 0,1082 | 4.983 |
+| Complete | Cosseno | 0,1112 | 1.008 |
+| Ward | Euclidiana | 0,1142 | 949 |
+
+A configuração Average + cosseno gerou uma partição extremamente concentrada.
+
+A configuração Ward + euclidiana apresentou uma distribuição mais equilibrada dos artigos e a maior Silhouette entre as alternativas hierárquicas testadas.
+
+O ARI entre Agglomerative Ward e K-Means, ambos com `k=8`, foi **0,7139**.
+
+A configuração Ward foi mantida como principal referência hierárquica para análises posteriores.
+
+#### 10.3. HDBSCAN
+
+O HDBSCAN foi utilizado para investigar a identificação de comunidades densas sem exigir a definição prévia do número de clusters.
+
+Foram avaliadas duas estratégias:
+
+- **EOM:** Excess of Mass;
+- **Leaf:** seleção de agrupamentos nas folhas da hierarquia.
+
+Os experimentos utilizaram distância euclidiana sobre os embeddings normalizados.
+
+##### HDBSCAN — EOM
+
+| min_cluster_size | min_samples | Clusters | Cobertura | Ruído |
+|---|---|---:|---:|---:|
+| 20 | 5 | 2 | 56,80% | 43,20% |
+| 20 | 10 | 8 | 22,36% | 77,64% |
+| 30 | 10 | 4 | 26,84% | 73,16% |
+| 50 | 5 | 6 | 26,70% | 73,30% |
+| 50 | 10 | 3 | 25,96% | 74,04% |
+| 100 | 5 | 4 | 25,26% | 74,74% |
+
+A configuração (20, 5) apresentou maior cobertura, mas concentrou quase todos os artigos agrupados em um único cluster.
+
+A configuração (50, 5) identificou seis clusters com cobertura de 26,70%.
+
+##### HDBSCAN — Leaf
+
+| min_cluster_size | min_samples | Clusters | Cobertura | Silhouette dos agrupados |
+|---|---|---:|---:|---:|
+| 20 | 5 | 18 | 16,80% | 0,2764 |
+| 50 | 5 | 9 | 19,10% | 0,2471 |
+
+A seleção Leaf produziu agrupamentos menores e mais específicos, porém com cobertura reduzida.
+
+Os artigos marcados como `-1` são classificados como ruído pelo algoritmo.
+
+**A classificação como ruído não significa que o artigo não possui relevância científica.**
+
+As Silhouettes do HDBSCAN Leaf foram calculadas somente sobre os artigos agrupados, não sendo diretamente comparáveis às Silhouettes das partições completas.
+
+#### 10.4. Comparação dos métodos
+
+| Critério | K-Means | Agglomerative | HDBSCAN |
+|---|---|---|---|
+| Exige número de clusters | Sim | Sim | Não |
+| Partição completa | Sim | Sim | Não necessariamente |
+| Identifica ruído | Não | Não | Sim |
+| Depende de densidade | Não | Não | Sim |
+| Sensível a parâmetros | Sim | Sim | Sim |
+| Aplicação principal explorada | Organização global | Estrutura hierárquica | Núcleos densos |
+
+O K-Means apresentou a maior Silhouette entre as principais partições completas avaliadas.
+
+O Agglomerative Ward ofereceu uma alternativa hierárquica, com distribuição relativamente equilibrada.
+
+O HDBSCAN identificou subconjuntos densos, mas apresentou cobertura reduzida nas configurações testadas.
+
+Esses resultados não estabelecem superioridade universal de um algoritmo.
+
+#### 10.5. Interpretação temática preliminar
+
+A inspeção exploratória dos clusters K-Means com `k=8` indicou temas relacionados a:
+
+- Manutenção preditiva industrial;
+- Estruturas moleculares e criomicroscopia;
+- Astronomia e classificação de objetos celestes;
+- Controle, robótica e otimização;
+- Genômica e biologia molecular;
+- Modelagem e previsão climática;
+- Diagnóstico por imagens médicas;
+- Aplicações gerais de IA na saúde.
+
+Um dos agrupamentos apresentou artigos provenientes das cinco áreas de amostragem, com predominância de Medicina.
+
+A presença de múltiplas áreas no mesmo cluster não constitui, isoladamente, evidência suficiente de interdisciplinaridade.
+
+Uma amostra exploratória de 25 artigos foi preparada para revisão humana independente.
+
+A análise temática e a avaliação de possíveis conexões interdisciplinares estão documentadas na Issue #09.
+
+#### 10.6. Implementação
+
+Módulo reutilizável:
+
+`src/research_atlas/clustering/algorithms.py`
+
+Funções disponíveis:
+
+- `validate_embeddings()`: valida a matriz de entrada;
+- `run_kmeans()`: executa K-Means;
+- `run_agglomerative()`: executa Agglomerative Clustering;
+- `run_hdbscan()`: executa HDBSCAN;
+- `summarize_clusters()`: resume clusters, cobertura e ruído.
+
+Exemplo:
+
+```python
+import numpy as np
+
+from research_atlas.clustering.algorithms import (
+    run_kmeans,
+    run_agglomerative,
+    run_hdbscan,
+    summarize_clusters,
+)
+
+embeddings = np.load(
+    "data/processed/embeddings/"
+    "bge-small-en-v1.5-v1/embeddings.npy",
+    allow_pickle=False,
+)
+
+kmeans_labels, _ = run_kmeans(
+    embeddings,
+    k=8,
+    seed=42,
+)
+
+ward_labels, _ = run_agglomerative(
+    embeddings,
+    k=8,
+    linkage="ward",
+    metric="euclidean",
+)
+
+hdbscan_labels, _ = run_hdbscan(
+    embeddings,
+    min_cluster_size=50,
+    min_samples=5,
+    selection_method="eom",
+)
+
+print(summarize_clusters(kmeans_labels))
+print(summarize_clusters(ward_labels))
+print(summarize_clusters(hdbscan_labels))
+```
+
+#### 10.7. Artefatos
+
+```text
+data/processed/clustering/v1/
+├── cluster_assignments.parquet
+├── kmeans_metrics.csv
+├── kmeans_stability.csv
+├── agglomerative_metrics.csv
+├── hdbscan_eom_metrics.csv
+├── hdbscan_leaf_metrics.csv
+└── manifest.json
+```
+
+O arquivo `cluster_assignments.parquet` preserva os rótulos de 18 configurações experimentais para os 5.000 artigos.
+
+Os arquivos CSV registram métricas e parâmetros das execuções.
+
+O `manifest.json` contém informações de proveniência e hashes SHA-256.
+
+Os testes de integração verificam:
+
+- Presença e integridade dos artefatos;
+- Correspondência com os embeddings;
+- Ordem dos 5.000 artigos;
+- Quantidade de clusters;
+- Consistência dos rótulos;
+- Tratamento do ruído;
+- Correspondência com as métricas exportadas.
+
+#### 10.8. Limitações
+
+- A exploração de hiperparâmetros não foi exaustiva.
+- As métricas internas não comprovam interdisciplinaridade.
+- O K-Means requer definição prévia de `k`.
+- O Agglomerative depende da estratégia de ligação.
+- O HDBSCAN apresentou elevada proporção de ruído em várias configurações.
+- A Silhouette calculada apenas sobre artigos agrupados deve ser interpretada considerando a cobertura.
+- A estabilidade entre inicializações não substitui a avaliação sob reamostragem.
+- A interpretação temática demanda avaliação humana.
+- O desempenho computacional não foi comparado sistematicamente.
+
+**Notebook:** `notebooks/02_clusterizacao.ipynb`
+
+**Relatório:** [Comparação de algoritmos de clusterização](../reports/experiments/clustering_comparison.md)
+
+**Estado:** experimentos, implementação reutilizável, artefatos, testes e documentação concluídos e integrados à `dev` por meio do PR #23.
+
+### 11. Avaliação consolidada e estabilidade — Issue #08
+
+Foi implementado o pipeline determinístico de avaliação interna, estabilidade entre inicializações e concordância estrutural entre partições em `src/research_atlas/evaluation/`, consolidando as **24 configurações** previamente versionadas (18 semânticas BGE e 6 lexicais TF-IDF) sem reexecutar algoritmos de clusterização.
+
+#### Módulos implementados
+
+- `src/research_atlas/evaluation/metrics.py`: avaliação interna com registro explícito de geometria, diagnóstico de partições inválidas ou degeneradas, amostragem determinística da Silhouette cosseno com fallback controlado e suporte a matrizes esparsas sem densificação;
+- `src/research_atlas/evaluation/pipeline.py`: verificação de hashes SHA-256 e alinhamento posicional de `openalex_id`, consolidação das 24 configurações e reconciliação com os 119 valores de referência das Issues #06 e #07;
+- `src/research_atlas/evaluation/stability.py`: consolidação da estabilidade entre sementes do K-Means, assinatura canônica de partições e cálculo de concordância por ARI em escopo completo (`full`) e em interseção agrupada (`grouped_intersection`);
+- `src/research_atlas/evaluation/export.py`: interface explícita de exportação determinística e escrita atômica com validação pós-escrita de hashes SHA-256.
+
+Execução reproduzível:
+
+```bash
+evaluation_run=$(mktemp -d)
+PYTHONPATH=src uv run python -m research_atlas.evaluation.export \
+  --output-dir "$evaluation_run/evaluation-v1"
+```
+
+#### Decisões metodológicas e resultados principais
+
+- **TF-IDF esparso preservado:** matrizes `5.000 × 10.000` e `5.000 × 20.000` permanecem em formato CSR; apenas a Silhouette cosseno é calculada, registrando Davies-Bouldin e Calinski-Harabasz como ausentes (`matriz_esparsa_nao_densificada`).
+- **Separação entre `full` e `grouped_only`:** as 13 partições completas (K-Means e Agglomerative) e as 11 partições parciais do HDBSCAN possuem grupos de comparabilidade distintos (`comparability_group`); Silhouettes em `grouped_only` (como `0,2764` em `hdbscan_leaf_mcs20_ms5`, com `16,80%` de cobertura) não são diretamente comparáveis às partições `full`.
+- **Estabilidade entre sementes versus concordância entre partições:** `seed_stability.csv` preserva a variação entre cinco sementes do K-Means (`kmeans_k5` com `ARI médio = 0,9979` e `kmeans_k8` com `0,8621` no BGE; `tfidf_10k_k8` com `0,6692` no TF-IDF), separada da concordância estrutural entre configurações distintas em `partition_concordance.csv` (`276` pares: `249` válidos e `27` inválidos por `menos_de_2_clusters_na_intersecao`).
+- **Partições completas (`13 × 13`):** `kmeans_k8` e `agglomerative_ward_k8` apresentam `ARI = 0,7139` no espaço BGE, enquanto `agglomerative_average_k8` confirma degenerescência (`99,66%` em um único cluster, `ARI ≈ 0` frente às demais configurações).
+- **Interseções parciais (`grouped_intersection`):** comparações com HDBSCAN avaliam apenas artigos agrupados simultaneamente; valores altos de ARI sobre baixa cobertura (como `ARI = 1,0000` entre `hdbscan_eom_mcs30_ms10` e `hdbscan_eom_mcs50_ms10` em `25,96%` da base, ou `ARI = 0,8127` entre `kmeans_k8` e `hdbscan_leaf_mcs50_ms5` em `19,10%`) não representam concordância global.
+- **Partições globalmente idênticas:** dois pares HDBSCAN produziram exatamente a mesma partição global (`hdbscan_eom_mcs20_ms5` = `hdbscan_eom_mcs30_ms5` e `hdbscan_eom_mcs50_ms10` = `hdbscan_eom_mcs100_ms10`), preservados no catálogo com identificação explícita em `identical_partitions.csv`.
+- **Limitação explícita:** a estabilidade por reamostragem do corpus não foi executada nesta entrega.
+
+#### Artefatos
+
+```text
+data/processed/evaluation/v1/
+├── evaluation_metrics.csv
+├── seed_stability.csv
+├── partition_concordance.csv
+├── full_ari_matrix.csv
+├── identical_partitions.csv
+└── manifest.json
+```
+
+**Relatório:** [Avaliação consolidada de métricas, estabilidade e concordância](../reports/experiments/evaluation_stability.md)
+
+**Registro histórico:** pipeline e artefatos de referência da Issue #08. O relatório registra a validação da entrega original.
+
+### 12. Interpretação e avaliação temática — Issue #09
+
+A partição `kmeans_k8` foi interpretada com composição por estrato e campo OpenAlex, termos característicos e exemplos de artigos. Os contrastes distinguiram manutenção industrial de controle e robótica na Engenharia, e estrutura molecular de genômica na Biologia. O cluster 7 apresentou a maior mistura por área, com vocabulário de panoramas de IA em saúde, ética e educação.
+
+A triagem encontrou **536 candidatos** (116 fortes e 420 fracos). A classe *forte* é uma hipótese pela combinação de sinais. A concordância entre a avaliadora humana e a IA foi de **31/32** itens no Bloco A e **13/24** no B, com κ de Cohen de 0,909 e 0,151, respectivamente. O registro local contém três consensos explícitos e nove pendências separadas das respostas originais.
+
+Os módulos em `src/research_atlas/analysis/` são `composition.py` (composição), `representatives.py` (termos, artigos e tópicos), `bridges.py` (triagem), `validation_sample.py` (amostra e formulários), `validation_agreement.py` (alinhamento, métricas e divergências) e `interpretation.py` (exportação e verificação).
+
+O pacote em [data/processed/interpretation/v1](../data/processed/interpretation/v1) é limitado aos derivados revisáveis listados no [manifesto](../data/processed/interpretation/v1/manifest.json). A amostra cega, a chave, as avaliações preenchidas, as justificativas e a tabela individual de candidatos ficam locais. [Resultados e limitações da Issue #09](../reports/experiments/cluster_interpretation.md)
+
+## Comparação entre TF-IDF e BGE
+
+As Issues #06, #07 e #08 avaliaram os mesmos 5.000 artigos alinhados por `openalex_id`, permitindo contrastar representações lexicais e semânticas sob regras explícitas de comparabilidade.
+
+| Representação | Algoritmo | k | Silhouette (cosseno) | ARI médio (sementes) | ARI estrutural (`kmeans_k8` vs `tfidf_10k_k8`) |
+|---|---|---:|---:|---:|---:|
+| TF-IDF 10k | K-Means | 8 | 0,0146 | 0,6692 | 0,4420 |
+| BGE 384d | K-Means | 8 | 0,1472 | 0,8621 | 0,4420 |
+
+O BGE apresentou maior estabilidade entre inicializações do K-Means, e a comparação combinatória por ARI entre as partições completas BGE e TF-IDF situou-se entre `0,2790` e `0,4686` (excluindo `agglomerative_average_k8`), indicando estrutura macrotemática parcialmente compartilhada com divergências relevantes na organização fina.
+
+Como as representações ocupam espaços vetoriais com dimensionalidade e esparsidade distintas, **valores absolutos maiores de Silhouette não comprovam, isoladamente, superioridade científica**. A interpretação qualitativa de K-Means BGE está documentada na Issue #09.
+
+## Reprodutibilidade
+
+As etapas experimentais utilizam versões identificáveis dos dados e parâmetros explícitos.
+
+### Projeção UMAP opcional
+
+A geração de novas coordenadas usa o grupo `projection` e os embeddings BGE versionados. A exportação abaixo escreve em um diretório temporário separado. Consulte os parâmetros da projeção publicada no [manifesto](../data/processed/projections/bge-umap-v1/manifest.json).
+
+```bash
+uv sync --locked --group projection
+projection_run=$(mktemp -d)
+PYTHONPATH=src uv run --no-sync python -m research_atlas.projections.umap \
+  --output-dir "$projection_run/bge-umap"
+```
+
+### Dataset
+
+O dataset v1 possui 5.000 artigos selecionados, identificados por SHA-256.
+
+A ordem dos registros é preservada para garantir a correspondência entre textos, embeddings e agrupamentos.
+
+### Embeddings
+
+A representação BGE possui:
+
+- Modelo identificado;
+- 384 dimensões;
+- Normalização L2;
+- Estratégia de segmentação documentada;
+- Manifesto;
+- Hash SHA-256.
+
+### Baseline TF-IDF
+
+Os experimentos preservam:
+
+- Parâmetros do vetorizador;
+- Sementes;
+- Quantidade de clusters;
+- Métricas;
+- Rótulos das configurações selecionadas;
+- Manifesto e checksums.
+
+As matrizes TF-IDF são mantidas em formato esparso CSR.
+
+### Clusterização semântica
+
+Os experimentos da Issue #07 preservam:
+
+- Identificação dos embeddings;
+- Parâmetros dos algoritmos;
+- Configurações avaliadas;
+- Rótulos por artigo;
+- Métricas;
+- Cobertura e ruído;
+- Manifesto e checksums.
+
+Os notebooks documentam as execuções experimentais realizadas no Google Colab.
+
+### Avaliação consolidada e concordância
+
+Os artefatos da Issue #08 (`data/processed/evaluation/v1/`) preservam:
+
+- `run_id` determinístico derivado por SHA-256 do payload canônico (sem timestamps variáveis);
+- Hashes SHA-256 dos 16 insumos consumidos e dos 5 CSVs exportados;
+- Protocolo de geometria e amostragem da Silhouette (`metric="cosine"`, `sample_size=2000`, `seed=42`);
+- Separação explícita entre escopos `full`, `grouped_only` e `grouped_intersection`.
+
+### Interpretação de clusters
+
+Verifique os hashes dos insumos públicos e das saídas consolidadas:
+
+```bash
+PYTHONPATH=src uv run python -m research_atlas.analysis.interpretation --verify
+```
+
+A verificação pública confere o pacote e os insumos por SHA-256. Para reproduzir a consolidação, use a amostra histórica já arquivada e a tabela de candidatos nos caminhos descritos no [relatório](../reports/experiments/cluster_interpretation.md). Execute o consolidador com `--output-dir` apontando para um diretório novo. Para recalcular a concordância com as decisões registradas, passe o CSV local de divergências a `validation_agreement --consensus-csv` e informe um diretório novo de saída.
+
+O módulo `validation_sample` implementa o protocolo de **novas amostras**. Gere 32 bytes binários com um gerador criptograficamente seguro e guarde o arquivo com acesso restrito, fora do controle de versão. Use um segredo diferente por rodada e preserve-o localmente para repetir a mesma rodada com os mesmos insumos.
+
+```bash
+PYTHONPATH=src uv run python -m research_atlas.analysis.validation_sample \
+  --secret-file /caminho/privado/segredo.bin \
+  --output-dir /caminho/privado/rodada-nova
+```
+
+Escolha um diretório privado ainda inexistente para cada rodada. O destino padrão, se omitido, é `data/processed/interpretation/validation/v2/`. O segredo é obrigatório e permanece fora do manifesto. A chave, os parâmetros e o gerador da amostra histórica ficam sob guarda local. A reprodução pública da metodologia permite novas amostras e a verificação dos agregados arquivados. A reprodução exata da seleção e da concordância histórica requer o acervo local.
+
+### Verificação de integridade
+
+É possível verificar a versão do dataset com:
+
+```bash
+sha256sum data/processed/dataset_selected.parquet
+```
+
+A versão dos embeddings com:
+
+```bash
+sha256sum data/processed/embeddings/bge-small-en-v1.5-v1/embeddings.npy
+```
+
+E os artefatos consolidados de avaliação com:
+
+```bash
+sha256sum data/processed/evaluation/v1/*
+```
+
+Novas coletas, mudanças no pré-processamento, alterações de dependências e diferentes configurações de execução podem produzir resultados distintos.
+
+## Limitações científicas
+
+O ResearchAtlas é uma investigação exploratória baseada em aprendizado não supervisionado.
+
+As seguintes limitações devem ser consideradas:
+
+1. A categorização temática da OpenAlex pode apresentar imprecisões.
+2. A presença de termos relacionados à IA não garante aplicação efetiva de IA.
+3. A avaliação da Issue #09 compara uma pessoa e uma IA em uma amostra dirigida de títulos e resumos. A generalização para o corpus e a concordância entre avaliadores humanos permanecem em aberto.
+4. O dataset é artificialmente balanceado por área e ano.
+5. Alertas de qualidade textual não foram utilizados como critérios automáticos de exclusão.
+6. O TF-IDF depende de características lexicais e pode agrupar artigos por vocabulário metodológico compartilhado.
+7. Embeddings semânticos podem preservar similaridades não relacionadas à interdisciplinaridade.
+8. Algoritmos de clusterização apresentam comportamentos distintos diante de parâmetros e distribuições dos dados.
+9. A presença de artigos de diferentes áreas em um cluster não comprova interdisciplinaridade.
+10. A avaliação de estabilidade contemplou apenas sementes de inicialização do K-Means; a estabilidade sob reamostragem do corpus não foi executada.
+11. Valores de Silhouette em espaços vetoriais distintos ou em escopo `grouped_only` não são diretamente equivalentes, e valores de ARI sobre interseções parciais não representam concordância global.
+12. Métricas internas e concordância estrutural não substituem inspeção científica ou validação humana.
+13. A busca de hiperparâmetros realizada não foi exaustiva.
+
+As conclusões devem ser interpretadas como hipóteses e evidências exploratórias, não como demonstrações definitivas de comunidades científicas interdisciplinares.
