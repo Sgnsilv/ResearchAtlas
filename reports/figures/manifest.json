@@ -1,0 +1,73 @@
+{
+  "matplotlib": "3.11.2",
+  "inputs": {
+    "data/processed/dataset_selected.parquet": "533fe010fee10dcc87e4ec196886e8a8d9ec6e17f0f4f3d507dc0cf278c79389",
+    "data/processed/clustering/v1/cluster_assignments.parquet": "ad0715fc912c83f7eb732580b454c8d1f28b4f5b2a5d4b9a1ac2f2b427762f75",
+    "data/processed/clustering/v1/kmeans_metrics.csv": "2e4404d46399c6cb353a563f7df5d1bd8be3e3529ce910472ebbd5f9d232a364",
+    "data/processed/evaluation/v1/evaluation_metrics.csv": "9e87ce0c41f95c7ab6672ee001f7dac1d0062322267cd6c47419847f20686c6f",
+    "data/processed/evaluation/v1/seed_stability.csv": "a12b76ce376895676c97e5320fbc3ed4f662bfa2dfaa8d5ea54776cb2d2c3d3a",
+    "data/processed/evaluation/v1/full_ari_matrix.csv": "2119a167c6c90856ad57adc09c5560217e1cde44f800d558851f6cca8f9e935e",
+    "data/processed/projections/bge-umap-v1/coordinates.parquet": "0a13d00620af63f7a747ef9ea0e6f5d6ec6c20ad4ff24d6543bce86c065ed9e1",
+    "data/processed/interpretation/v1/cluster_composition.csv": "41c90ea6c1a9dabad6e144e6ca81acdb03fbe568543e41808e3670dee4274105",
+    "data/processed/interpretation/v1/validation_summary.json": "3f7ee8ed150365c46eb97eeb7e890351dcc7937433a21941b8fe643cdc46a47b"
+  },
+  "figures": [
+    {
+      "file": "fig01_balanceamento_area_ano.png",
+      "description": "Contagem de artigos por área e ano.",
+      "sources": [
+        "data/processed/dataset_selected.parquet"
+      ]
+    },
+    {
+      "file": "fig02_projecao_umap.png",
+      "description": "Projeção UMAP por área e por cluster.",
+      "sources": [
+        "data/processed/projections/bge-umap-v1/coordinates.parquet",
+        "data/processed/clustering/v1/cluster_assignments.parquet"
+      ]
+    },
+    {
+      "file": "fig03_kmeans_metricas_por_k.png",
+      "description": "Métricas internas do K-Means para k de 2 a 15.",
+      "sources": [
+        "data/processed/clustering/v1/kmeans_metrics.csv"
+      ]
+    },
+    {
+      "file": "fig04_estabilidade_sementes.png",
+      "description": "ARI médio entre sementes do K-Means.",
+      "sources": [
+        "data/processed/evaluation/v1/seed_stability.csv"
+      ]
+    },
+    {
+      "file": "fig05_matriz_ari.png",
+      "description": "Matriz de ARI entre partições.",
+      "sources": [
+        "data/processed/evaluation/v1/full_ari_matrix.csv"
+      ]
+    },
+    {
+      "file": "fig06_composicao_clusters.png",
+      "description": "Composição por área dos clusters K-Means k = 8.",
+      "sources": [
+        "data/processed/clustering/v1/cluster_assignments.parquet"
+      ]
+    },
+    {
+      "file": "fig07_hdbscan_cobertura.png",
+      "description": "Cobertura versus Silhouette no HDBSCAN.",
+      "sources": [
+        "data/processed/evaluation/v1/evaluation_metrics.csv"
+      ]
+    },
+    {
+      "file": "fig08_concordancia_humano_ia.png",
+      "description": "Concordância entre avaliação humana e IA.",
+      "sources": [
+        "data/processed/interpretation/v1/validation_summary.json"
+      ]
+    }
+  ]
+}
