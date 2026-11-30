@@ -1,10 +1,9 @@
-from sklearn.metrics import silhouette_score
-
 """Testes do baseline TF-IDF + K-Means."""
 
 import numpy as np
 import pandas as pd
 import pytest
+from sklearn.metrics import silhouette_score
 
 from research_atlas.features.tfidf import (
     build_article_texts,

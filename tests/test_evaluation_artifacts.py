@@ -1,7 +1,6 @@
 """Validação de schema, hashes e integridade dos artefatos em evaluation/v1."""
 
 import json
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -175,8 +174,16 @@ def test_evaluation_metrics_schema_missing_reasons_and_unrounded_precision(
 
     fresh = build_evaluation_table()
     assert evaluation_metrics["config_id"].tolist() == fresh["config_id"].tolist()
+    # Dense cosine distances are computed in float32. BLAS can change a few ULPs.
+    np.testing.assert_array_max_ulp(
+        evaluation_metrics.loc[bge_mask, "silhouette"].to_numpy(dtype=np.float32),
+        fresh.loc[bge_mask, "silhouette"].to_numpy(dtype=np.float32),
+        maxulp=4,
+    )
     for col in ("silhouette", "davies_bouldin", "calinski_harabasz"):
         mask = fresh[col].notna()
+        if col == "silhouette":
+            mask &= tfidf_mask
         np.testing.assert_allclose(
             evaluation_metrics.loc[mask, col].to_numpy(dtype=float),
             fresh.loc[mask, col].to_numpy(dtype=float),

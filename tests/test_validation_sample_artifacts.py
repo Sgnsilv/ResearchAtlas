@@ -153,5 +153,7 @@ def test_each_secret_changes_the_ids_and_random_draws(package):
     assert first_key["review_id"].str.fullmatch(r"RA2-[a-f0-9]{32}").all()
     assert set(first_key["review_id"]).isdisjoint(other_key["review_id"])
     assert set(first_key["openalex_id"]) != set(other_key["openalex_id"])
-    central = lambda key: set(key.loc[key["group"] == "central", "openalex_id"])
+    def central(key):
+        return set(key.loc[key["group"] == "central", "openalex_id"])
+
     assert central(first_key) == central(other_key)

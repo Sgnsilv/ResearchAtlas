@@ -7,7 +7,7 @@ from types import MappingProxyType
 
 import numpy as np
 import pandas as pd
-from pandas.api.types import is_bool_dtype, is_float_dtype, is_integer_dtype, is_string_dtype
+from pandas.api.types import is_bool_dtype, is_float_dtype, is_integer_dtype
 
 from research_atlas.dashboard.explorer_loaders import (
     BGE_EMBEDDINGS,
@@ -22,7 +22,6 @@ from research_atlas.dashboard.loaders import (
     DATASET_MANIFEST,
     EVALUATION_MANIFEST,
     EVALUATION_METRICS,
-    PROJECT_ROOT,
     ArtifactIntegrityError,
     ArtifactMissingError,
     ArtifactSchemaError,

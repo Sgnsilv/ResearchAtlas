@@ -44,6 +44,7 @@ def load_aligned_reviews(input_dir):
         raise ValueError("A chave deve conter 32 itens no bloco A e 24 no B")
 
     aligned = key[["block", "openalex_id", "group"]].copy()
+    first_template = None
     for number, origin in ((1, "humana"), (2, "ia")):
         name = f"reviewer_{number}"
         required = ("review_id", *ITEM_COLUMNS)
@@ -56,12 +57,12 @@ def load_aligned_reviews(input_dir):
         for column in ITEM_COLUMNS:
             if not filled[column].equals(template[column]):
                 raise ValueError(f"{name}: conteúdo alterado em {column}")
-        if number == 1:
+        if first_template is None:
             aligned["title"] = template["title"]
             aligned["tema_proposto"] = template["tema_proposto"]
+            first_template = template[list(ITEM_COLUMNS)]
         elif not template[list(ITEM_COLUMNS)].equals(first_template):
             raise ValueError("As planilhas cegas apresentam conteúdo diferente")
-        first_template = template[list(ITEM_COLUMNS)]
         for column in RESPONSES:
             aligned[f"{column}_{origin}"] = filled[column]
     return aligned
