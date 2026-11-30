@@ -187,7 +187,8 @@ def test_evaluation_metrics_schema_missing_reasons_and_unrounded_precision(
         np.testing.assert_allclose(
             evaluation_metrics.loc[mask, col].to_numpy(dtype=float),
             fresh.loc[mask, col].to_numpy(dtype=float),
-            rtol=0.0,
+            # Davies–Bouldin uses BLAS for Euclidean distances between centroids.
+            rtol=1e-13 if col == "davies_bouldin" else 0.0,
             atol=1e-15,
         )
 
