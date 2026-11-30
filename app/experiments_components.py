@@ -2,7 +2,6 @@
 
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
@@ -23,7 +22,6 @@ from research_atlas.dashboard.experiments_loaders import (
 from research_atlas.dashboard.experiments_transforms import (
     BGE_FAMILIES,
     COMPARISON_TYPES,
-    InternalMetricsSlice,
     KMeansSensitivitySlice,
     REPRESENTATIONS,
     TFIDF_FAMILIES,

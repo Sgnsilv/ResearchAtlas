@@ -9,7 +9,6 @@ import sys
 from types import MappingProxyType
 
 import numpy as np
-import pandas as pd
 import pytest
 from streamlit.testing.v1 import AppTest
 
@@ -63,17 +62,6 @@ from research_atlas.dashboard.explorer_loaders import (
     BGE_METADATA,
     PROJECTION,
     PROJECTION_MANIFEST,
-)
-from research_atlas.dashboard.loaders import (
-    ASSIGNMENTS,
-    BRIDGE_SUMMARY,
-    CLUSTER_MANIFEST,
-    DATASET,
-    DATASET_MANIFEST,
-    EVALUATION_MANIFEST,
-    EVALUATION_METRICS,
-    INTERPRETATION_MANIFEST,
-    PROJECT_ROOT,
 )
 
 HOME = PROJECT_ROOT / "app" / "Home.py"

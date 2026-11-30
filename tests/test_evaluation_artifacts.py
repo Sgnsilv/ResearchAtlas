@@ -1,7 +1,6 @@
 """Validação de schema, hashes e integridade dos artefatos em evaluation/v1."""
 
 import json
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
