@@ -82,9 +82,12 @@ def test_two_consecutive_exports_are_byte_identical(tmp_path):
     assert first_bytes == second_bytes
 
     metrics_file = "evaluation_metrics.csv"
-    exported_metrics = pd.read_csv(second_dir / metrics_file, converters={"silhouette": float})
-    pd.testing.assert_series_equal(
-        exported_metrics["silhouette"], second["tables"]["evaluation_metrics"]["silhouette"],
+    floating_metrics = ["silhouette", "davies_bouldin", "calinski_harabasz"]
+    converters = {col: lambda value: float(value or "nan") for col in floating_metrics}
+    exported_metrics = pd.read_csv(second_dir / metrics_file, converters=converters)
+    pd.testing.assert_frame_equal(
+        exported_metrics[floating_metrics],
+        second["tables"]["evaluation_metrics"][floating_metrics],
         check_exact=True,
     )
 
@@ -94,13 +97,12 @@ def test_two_consecutive_exports_are_byte_identical(tmp_path):
             if filename != metrics_file:
                 assert first_bytes[filename] == reference_bytes[filename]
 
-        # BGE Silhouette can differ by a few ULPs across BLAS environments.
-        # Its numerical comparison lives in test_evaluation_artifacts.py.
-        reference_metrics = pd.read_csv(
-            DEFAULT_OUTPUT_DIR / metrics_file, converters={"silhouette": float}
-        )
+        # These BGE metrics can differ across BLAS environments.
+        # Their numerical comparisons live in test_evaluation_artifacts.py.
+        reference_metrics = pd.read_csv(DEFAULT_OUTPUT_DIR / metrics_file, converters=converters)
         bge_mask = reference_metrics["representation"] == BGE_REPRESENTATION
-        reference_metrics.loc[bge_mask, "silhouette"] = exported_metrics.loc[bge_mask, "silhouette"]
+        bge_metrics = ["silhouette", "davies_bouldin"]
+        reference_metrics.loc[bge_mask, bge_metrics] = exported_metrics.loc[bge_mask, bge_metrics]
         pd.testing.assert_frame_equal(exported_metrics, reference_metrics, check_exact=True)
 
         reference_manifest = json.loads(reference_bytes["manifest.json"])
