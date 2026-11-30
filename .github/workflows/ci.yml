@@ -45,8 +45,4 @@ jobs:
         env:
           # Keep NumPy on the AVX2 path used to select the reference TF-IDF vocabulary.
           NPY_DISABLE_CPU_FEATURES: X86_V4
-          # Keep the numerical backend and parallelism fixed across x64 runners.
-          OPENBLAS_CORETYPE: Haswell
-          OPENBLAS_NUM_THREADS: "1"
-          OMP_NUM_THREADS: "1"
         run: uv run --no-sync pytest -q
