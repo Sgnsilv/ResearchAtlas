@@ -1,10 +1,12 @@
 """Testes de comportamento, determinismo e escrita atômica da exportação."""
 
+import json
 import os
 import subprocess
 import sys
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 from research_atlas.evaluation import export as export_module
@@ -14,7 +16,7 @@ from research_atlas.evaluation.export import (
     export_evaluation_artifacts,
     main,
 )
-from research_atlas.evaluation.pipeline import PROCESSED_DIR, sha256_file
+from research_atlas.evaluation.pipeline import BGE_REPRESENTATION, PROCESSED_DIR, sha256_file
 
 
 def _dir_bytes(directory: Path) -> dict[str, bytes]:
@@ -79,8 +81,34 @@ def test_two_consecutive_exports_are_byte_identical(tmp_path):
     assert set(first_bytes) == {*EXPORTED_CSV_FILES, "manifest.json"}
     assert first_bytes == second_bytes
 
+    metrics_file = "evaluation_metrics.csv"
+    exported_metrics = pd.read_csv(second_dir / metrics_file, converters={"silhouette": float})
+    pd.testing.assert_series_equal(
+        exported_metrics["silhouette"], second["tables"]["evaluation_metrics"]["silhouette"],
+        check_exact=True,
+    )
+
     if DEFAULT_OUTPUT_DIR.is_dir():
-        assert first_bytes == _dir_bytes(DEFAULT_OUTPUT_DIR)
+        reference_bytes = _dir_bytes(DEFAULT_OUTPUT_DIR)
+        for filename in EXPORTED_CSV_FILES:
+            if filename != metrics_file:
+                assert first_bytes[filename] == reference_bytes[filename]
+
+        # BGE Silhouette can differ by a few ULPs across BLAS environments.
+        # Its numerical comparison lives in test_evaluation_artifacts.py.
+        reference_metrics = pd.read_csv(
+            DEFAULT_OUTPUT_DIR / metrics_file, converters={"silhouette": float}
+        )
+        bge_mask = reference_metrics["representation"] == BGE_REPRESENTATION
+        reference_metrics.loc[bge_mask, "silhouette"] = exported_metrics.loc[bge_mask, "silhouette"]
+        pd.testing.assert_frame_equal(exported_metrics, reference_metrics, check_exact=True)
+
+        reference_manifest = json.loads(reference_bytes["manifest.json"])
+        exported_manifest = json.loads(second_bytes["manifest.json"])
+        for manifest in (reference_manifest, exported_manifest):
+            del manifest["run_id"]
+            del manifest["files_sha256"][metrics_file]
+        assert exported_manifest == reference_manifest
 
     for filename, expected_hash in second["manifest"]["files_sha256"].items():
         assert sha256_file(second_dir / filename) == expected_hash
